@@ -1,0 +1,70 @@
+:root {
+  color-scheme: light;
+  /* Colour: mint is the shop, ink is the card stock, yellow is the label, coral means gone or refused. */
+  --mint: #8ff0c6;
+  --mint-soft: #c9f8e2;
+  --paper: #f3fbf7;
+  --white: #ffffff;
+  --ink: #06281d;
+  --ink-2: #0e3a2b;
+  --muted: #3b6050;
+  --muted-on-ink: #a5d8c2;
+  --label: #fff27a;
+  --coral: #ff7a4d;
+  --coral-ink: #b23a10;
+  --ink-rgb: 6 40 29;
+  --mint-rgb: 143 240 198;
+  --mint-soft-rgb: 201 248 226;
+  --white-rgb: 255 255 255;
+  --black-rgb: 0 0 0;
+  --line: rgb(var(--ink-rgb) / 0.16);
+  --line-on-ink: rgb(var(--mint-rgb) / 0.22);
+  /* The edges of things that have a thickness, and what the case, the paper and the card stock are made of. */
+  --side-ink: #011510;
+  --side-mint: #4fae87;
+  --side-label: #c9b93b;
+  --side-coral: #b8481f;
+  --side-board: #5fc79c;
+  --mint-up: #a9f6d5;
+  --board: #aef3d5;
+  --case: #c4f4de;
+  --sheet-1: #e6f5ee;
+  --sheet-2: #d6ede2;
+  --plate: #0b3024;
+  --stock: #0d3527;
+  --stock-low: #03150f;
+  --stock-back: #1b5a45;
+
+  --font-display: 'Anybody Variable', 'Arial Narrow', sans-serif;
+  --font-body: 'Sofia Sans Variable', system-ui, sans-serif;
+  --t-1: 0.875rem;
+  --t-2: 1rem;
+  --t-3: 1.125rem;
+  --t-4: 1.375rem;
+  --t-5: 1.75rem;
+  --t-6: clamp(2.125rem, 4vw, 3.5rem);
+  --t-7: clamp(3rem, 6.9vw, 5.75rem);
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 72px;
+  --s-9: clamp(72px, 9vw, 120px);
+  --gutter: clamp(16px, 2.8vw, 40px);
+  --container: 1360px;
+
+  --r-1: 4px;
+  --r-2: 10px;
+  --r-3: 20px;
+  /* Height off the table: resting, and picked up. */
+  --sunk: inset 0 2px 4px rgb(var(--ink-rgb) / 0.16);
+  --low: 0 1px 2px rgb(var(--ink-rgb) / 0.14), 0 10px 20px -12px rgb(var(--ink-rgb) / 0.32);
+  --high: 0 2px 4px rgb(var(--ink-rgb) / 0.12), 0 24px 36px -16px rgb(var(--ink-rgb) / 0.42);
+
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  --in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}

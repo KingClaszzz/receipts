@@ -1,0 +1,13 @@
+node_modules/
+dist/
+circuit/target/
+contracts/artifacts/
+contracts/cache/
+data/
+notes/
+.env*
+*.log
+.vercel/
+.hallmark/
+.impeccable/
+PRODUCT.md

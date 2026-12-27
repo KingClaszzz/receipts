@@ -1,0 +1,7 @@
+[package]
+name = "receipts"
+type = "bin"
+authors = [""]
+
+[dependencies]
+keccak256 = { path = "vendor/keccak256" }
