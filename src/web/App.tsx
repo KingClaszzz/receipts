@@ -4,8 +4,10 @@ import { Landing } from './Landing.tsx';
 
 const Cards = lazy(() => import('./Cards.tsx'));
 const Check = lazy(() => import('./Check.tsx'));
+const Post = lazy(() => import('./Post.tsx'));
 const Groups = lazy(() => import('./Groups.tsx'));
 const Launch = lazy(() => import('./Launch.tsx'));
+const Testnet = lazy(() => import('./Testnet.tsx'));
 const Data = lazy(() => import('./Data.tsx'));
 const Paper = lazy(() => import('./Paper.tsx'));
 
@@ -31,8 +33,8 @@ export function Go({ to, className, children }: { to: string; className?: string
   );
 }
 
-const NAV = [['/cards', 'Cards'], ['/check', 'Check a card'], ['/groups', 'For groups'], ['/launch', 'For launches'], ['/data', 'Data'], ['/paper', 'Whitepaper']] as const;
-const TITLES: Record<string, string> = { '/cards': 'Your cards', '/check': 'Check a card', '/groups': 'For groups', '/launch': 'For launches', '/data': 'The data', '/paper': 'Whitepaper' };
+const NAV = [['/cards', 'Cards'], ['/check', 'Check a card'], ['/post', 'Before you post'], ['/groups', 'For groups'], ['/launch', 'For launches'], ['/testnet', 'Testnet'], ['/paper', 'Whitepaper'], ['/data', 'Data']] as const;
+const TITLES: Record<string, string> = { '/cards': 'Your cards', '/check': 'Check a card', '/post': 'Before you post', '/groups': 'For groups', '/launch': 'For launches', '/testnet': 'On testnet', '/data': 'The data', '/paper': 'Whitepaper' };
 
 export function App() {
   const [path, setPath] = useState(location.pathname);
@@ -45,7 +47,7 @@ export function App() {
     document.title = TITLES[path] ? `${TITLES[path]} | Receipts` : 'Receipts: show the card, not the wallet';
   }, [path]);
 
-  const page = path === '/cards' ? <Cards /> : path === '/check' || path.startsWith('/c/') ? <Check /> : path === '/groups' ? <Groups /> : path === '/launch' ? <Launch /> : path === '/data' ? <Data /> : path === '/paper' ? <Paper /> : <Landing />;
+  const page = path === '/cards' ? <Cards /> : path === '/check' || path.startsWith('/c/') ? <Check /> : path === '/post' ? <Post /> : path === '/groups' ? <Groups /> : path === '/launch' ? <Launch /> : path === '/testnet' ? <Testnet /> : path === '/data' ? <Data /> : path === '/paper' ? <Paper /> : <Landing />;
   return (
     <>
       <a className="skip" href="#main">
@@ -56,7 +58,7 @@ export function App() {
           <Go to="/" className="wordmark">
             Receipts
           </Go>
-          {NAV.map(([to, name], i) => (
+          {NAV.slice(0, -1).map(([to, name], i) => (
             <Go key={to} to={to} className={i > 1 ? 'wide' : undefined}>
               {name}
             </Go>

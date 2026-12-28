@@ -3,7 +3,8 @@
 import { Group } from '@semaphore-protocol/group';
 import { Identity } from '@semaphore-protocol/identity';
 import { generateProof } from '@semaphore-protocol/proof';
-import { concat, encodeAbiParameters, keccak256, parseAbi, type Address, type Hex } from 'viem';
+import { poseidon2 } from 'poseidon-lite/poseidon2';
+import { concat, encodeAbiParameters, keccak256, parseAbi, toHex, type Address, type Hex, type PublicClient } from 'viem';
 
 export const passesAbi = parseAbi([
   'struct Proof { uint256 root; uint256 nullifier; uint256[8] points; }',
@@ -53,6 +54,28 @@ List: ${list}`;
 
 /** The public half, which goes on chain. */
 export const commitmentOf = (secret: string) => new Identity(secret).commitment;
+
+/** The number a pass leaves behind in one launch. The same pass always leaves the same one there. */
+export const nullifierOf = (secret: string, token: Address) => poseidon2([BigInt(keccak256(toHex(BigInt(token), { size: 32 }))) >> 8n, new Identity(secret).secretScalar]);
+
+/**
+ * All passes of a list, and how many of them have rested. A proof about a crowd whose last pass is younger than an hour
+ * is refused, so a buyer makes it about the first `rested` passes. `since(i)` is when the i-th pass was taken.
+ */
+export async function crowd(client: Pick<PublicClient, 'readContract' | 'getBlock'>, passes: Address, list: Hex) {
+  const at = { address: passes, abi: passesAbi } as const, id = BigInt(list);
+  const [all, rest, { timestamp }] = await Promise.all([client.readContract({ ...at, functionName: 'passesOf', args: [id] }), client.readContract({ ...at, functionName: 'REST' }), client.getBlock()]);
+  const group = new Group();
+  const roots = all.map((commitment) => (group.addMember(commitment), group.root));
+  const since = async (i: number) => (await client.readContract({ ...at, functionName: 'snapshots', args: [id, roots[i]] }))[1];
+  let rested = 0;
+  for (let end = all.length; rested < end; ) {
+    const middle = (rested + end) >> 1;
+    if ((await since(middle)) + rest <= timestamp) rested = middle + 1;
+    else end = middle;
+  }
+  return { all, rested, rest: Number(rest), since };
+}
 
 export class NotTaken extends Error {}
 

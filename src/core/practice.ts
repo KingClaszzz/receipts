@@ -14,5 +14,17 @@ export const PRACTICE_ON: Claim[] = ['steady', 'diamond', 'graduate', 'early', '
 export const PASSES = 25;
 export const passHolder = (i: number) => privateKeyToAccount(keccak256(toHex(`receipts practice pass ${i}`)));
 
+/**
+ * The list on testnet is the December list plus these seats, for people whose own wallet is not on it. The first PASSES
+ * seats hold the practice passes. Somebody who takes one of the others puts a pass on it that only they can use.
+ */
+export const SEATS = 250;
+export const testnetList = (december: string[]) => [...december, ...Array.from({ length: SEATS }, (_, i) => passHolder(i).address.toLowerCase())];
+/** OpenFour's site signs every launch. The copy of OpenFour we made on testnet has a signer with a public key, so anyone can launch. */
+export const SIGNER = privateKeyToAccount(keccak256(toHex('receipts testnet signer')));
+
+/** Fills guest accounts on testnet, for visitors without a wallet. Anyone could empty it, and it only ever holds a little test BNB. */
+export const PURSE = privateKeyToAccount(keccak256(toHex('receipts testnet purse')));
+
 /** What the sample cards on the page for groups answer. */
 export const SAMPLE = { claim: 'graduate', group: 'the practice chat' } as const satisfies { claim: Claim; group: string };

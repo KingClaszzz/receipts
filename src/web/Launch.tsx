@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { laneAbi } from '../core/openfour.ts';
+import { Go } from './App.tsx';
 import { passesAbi } from '../core/pass.ts';
 import { ask, client, live, regular, show, stranger, type Answer, type Try } from './door.ts';
 import { number, percent, REPO, useIndex } from './data.ts';
@@ -114,7 +115,7 @@ function Turnstile({ state }: { state?: Door }) {
       <p className="small">
         {carried ? (
           <>
-            Read-only calls to <a href={`${live.explorer}/address/${live.core}`}>OpenFour’s Core</a>. Nothing is sent or bought, and you need no wallet. <a href={`${REPO}#the-door-on-launch`}>How the call carries our contracts</a>.
+            Read-only calls to <a href={`${live.explorer}/address/${live.core}`}>OpenFour’s Core</a>. Nothing is sent or bought, and you need no wallet. <a href={`${REPO}#the-door-on-launch`}>How the call carries our contracts</a>. To buy for real, <Go to="/testnet">use the lane on testnet</Go>.
           </>
         ) : (
           <>

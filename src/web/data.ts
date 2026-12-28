@@ -5,6 +5,7 @@ import type { Request } from '../core/answer.ts';
 import { ALL, CLAIMS, type Claim } from '../core/claims.ts';
 import { PRACTICE, PRACTICE_ON } from '../core/practice.ts';
 import { tree } from '../core/tree.ts';
+import type { Trades } from '../core/words.ts';
 
 const BASE: string = import.meta.env.VITE_LISTS ?? '/lists';
 export const REPO = 'https://github.com/KingClaszzz/receipts';
@@ -47,6 +48,9 @@ const json = async (url: string) => {
 };
 let index: Promise<Index> | undefined;
 export const getIndex = () => (index ??= json(`${BASE}/index.json`));
+let trades: Promise<Trades> | undefined;
+/** Every trade of the month, for counting whom a post fits. Loaded whole, so that the host learns nothing about the post. */
+export const getTrades = () => (trades ??= json(`${BASE}/trades.json`).catch((e) => ((trades = undefined), Promise.reject(e))));
 export const listUrl = (root: string) => `${BASE}/${root}.json`;
 
 export function useIndex(): Index | null | 'failed' {

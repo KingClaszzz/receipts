@@ -4,6 +4,7 @@ import { ALL, byWallet, listFor, twins, type Claim } from '../src/core/claims.ts
 import { posts } from '../src/core/posts.ts';
 import { AFTER, leftByEvents, readAt, replay, type Position } from '../src/core/record.ts';
 import type { Row } from '../src/core/sources.ts';
+import { cardsFor, fits, names, read, tradesOf, wider } from '../src/core/words.ts';
 
 // Made-up events. Amounts are in millions of tokens, so 1 is the smallest buy that counts.
 const M = 10n ** 24n;
@@ -110,4 +111,47 @@ test('a post fits every wallet with the same words, and only those', () => {
   assert.equal(post('a', 'graduate').fits, 2);
   assert.equal(post('a', 'steady').fits, 1); // a held 3 of 3, b held 2 of 3
   assert.equal(post('a', 'wins').fits, 1); // b was up on two of the three only
+});
+
+const launched = (token: string, symbol: string) => ({ token, name: '', symbol, created: 0, creator: 'dev', graduated: 9 });
+const bought = (name: string, token: string, symbol: string, got: bigint, rank: number, kept = [100, 100, 100, 100]) => wallet(name, [kept], { launch: launched(token, symbol), rank, spent: 100n, got, sells: [[2, M]] });
+const month = tradesOf(
+  byWallet([
+    ...bought('a', '1', 'CAT', 231n, 0), ...bought('a', '2', 'FROG', 120n, 40), ...bought('a', '3', '团结', 110n, 2, [100, 0, 0, 0]),
+    ...bought('b', '1', 'CAT', 234n, 1, [100, 100, 0, 0]), ...bought('b', '2', 'FROG', 90n, 3),
+    ...bought('c', '4', 'CAT', 231n, 2, [0, 0, 0, 0]), ...bought('d', '5', '4', 300n, 0),
+  ]),
+);
+const called = names(month);
+const fit = (text: string) => fits(read(text, called), month);
+
+test('a post is read the way a stranger would read it', () => {
+  const said = (text: string) => read(text, called).about.map(({ named, facts }) => [named?.says, ...facts.map((f) => f.says)]);
+  assert.deepEqual(said('Made 2.31x on $cat and held it for a day'), [['CAT', '2.31x', 'held for a day']]);
+  assert.deepEqual(said('Held FROG until it graduated. Up 131% on CAT'), [['FROG', 'held until it graduated'], ['CAT', 'up 131%']]);
+  assert.deepEqual(said('Up on CAT, FROG and 团结'), [['CAT', 'in profit'], ['FROG', 'in profit'], ['团结', 'in profit']]);
+  assert.deepEqual(said('$CAT 2.31x, $FROG 1.2x'), [['CAT', '2.31x'], ['FROG', '1.2x']]);
+  assert.deepEqual(said('buyer #41 of FROG'), [['FROG', 'buyer #41']]);
+  assert.deepEqual(said('2x on $4, made $4 on it'), [['4', '2x']]); // $4 is a launch in the first place and money in the second
+  assert.deepEqual(said('more than 2x on $DOG'), [['$DOG', 'more than 2x']]); // nobody launched it, and that has to show
+  assert.deepEqual(said('good morning, my cat is up early at 100 meters'), []);
+  assert.deepEqual(read('Held 5 of 7 for an hour', called), { about: [], habit: { held: 5, of: 7 } });
+});
+
+test('it counts the wallets whose trades fit every word', () => {
+  assert.equal(fit('2.31x on $CAT'), 2); // two launches share the name, and a reader cannot tell which was meant
+  assert.equal(fit('2.3x on $CAT'), 3);
+  assert.equal(fit('2.31x on $CAT, held for an hour'), 1);
+  assert.equal(fit('Up on CAT and FROG'), 1); // b lost on FROG
+  assert.equal(fit('buyer #41 of FROG'), 1);
+  assert.equal(fit('Held 2 of 3'), 1);
+  assert.equal(fit('2x on $DOG'), 0);
+  assert.equal(fit('gm'), null);
+});
+
+test('it offers wider words and the card that says the same', () => {
+  const post = read('2.31x on $CAT, held for an hour', called);
+  assert.deepEqual(wider(post, month), [{ say: 'Say “more than 2x”', fits: 2 }, { say: 'Say “more than 2x”, without the launch', fits: 3 }]); // the launch alone hides nobody
+  assert.deepEqual(cardsFor(post, month), ['x2']);
+  assert.deepEqual(cardsFor(read('Up on CAT, FROG and 团结', called), month), ['wins']);
 });

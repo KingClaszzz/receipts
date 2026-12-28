@@ -5,6 +5,7 @@ import { practiceClient, refusal, toolsAbi, type Practice } from '../core/openfo
 import { passesAbi, passText, usePass } from '../core/pass.ts';
 import { passHolder, PASSES } from '../core/practice.ts';
 import lane from './lane.json';
+import { WHY } from './why.ts';
 
 export const live = lane as unknown as Practice;
 export const client = practiceClient(live);
@@ -12,14 +13,6 @@ export const client = practiceClient(live);
 export type Try = { who: Address; proof: Hex };
 /** `tx` is a buy of the same kind that we really sent. */
 export type Answer = ({ in: true; pays: string } | { in: false; why: string }) & { tx?: Hex };
-const WHY: Record<string, string> = {
-  LaneNeedsPass: 'No pass, no buy',
-  BadProof: 'This proof was made for another buyer',
-  PassAlreadyUsed: 'This pass has already bought',
-  StillResting: 'This pass was taken less than an hour ago',
-  CrowdTooSmall: 'Too few passes to hide among',
-  TooMuch: 'Over the limit for one pass',
-};
 
 export const stranger = () => privateKeyToAddress(generatePrivateKey());
 

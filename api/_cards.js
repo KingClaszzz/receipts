@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { head, put } from '@vercel/blob';
 
 const memory = new Map();
-const useBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+/** Vercel sets the store's id when it is connected, and signs the function in by itself. No token is kept anywhere. */
+const useBlob = () => Boolean(process.env.BLOB_STORE_ID);
 /** On Vercel without a store there is nowhere to keep a card, and the site falls back to the long link. */
 export const ready = () => useBlob() || !process.env.VERCEL;
 

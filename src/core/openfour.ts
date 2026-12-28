@@ -1,5 +1,5 @@
 // The parts of OpenFour the lane talks to. Signatures come from OpenFour's own developer kit.
-import { createPublicClient, decodeErrorResult, http, parseAbi, toHex, type Address, type Hex, type PublicClient, type Transport } from 'viem';
+import { createPublicClient, decodeErrorResult, encodeAbiParameters, encodePacked, http, keccak256, parseAbi, toHex, zeroAddress, zeroHash, type Address, type Hex, type PublicClient, type Transport } from 'viem';
 import { bsc, bscTestnet } from 'viem/chains';
 import { passesAbi } from './pass.ts';
 
@@ -61,6 +61,15 @@ export type Practice = {
   state?: Record<Address, { code?: Hex; stateDiff?: Record<Hex, Hex> }>;
 };
 
+/** What src/web/testnet.json holds: our copy of OpenFour on BSC testnet, the lane on it, and a launch that is really there. */
+export type Testnet = Omit<Practice, 'state'> & {
+  presetId: string;
+  /** Root of the December list that is part of the list on testnet. The practice seats are the rest. */
+  december: string;
+  /** The contracts that every lane here uses. Each launch gets its own copy of the two modules, which points at these. */
+  lane: { trade: Address; data: Address };
+};
+
 /** A reading client for a practice launch, whether it is on a chain or carried along with each call. */
 export function practiceClient({ rpc, state }: Practice): PublicClient {
   const node = http(rpc, { retryCount: 5 });
@@ -90,4 +99,48 @@ export async function refusal(client: Pick<PublicClient, 'readContract' | 'getBl
   const result = await client.readContract({ address: trade, abi: laneAbi, functionName: 'evaluate', args: [ctx] });
   if (result.allowed) return amount > result.maxAmount ? { errorName: 'TooMuch' as const, args: [result.maxAmount] as const } : null;
   return decodeErrorResult({ abi: [...laneAbi, ...passesAbi], data: result.revertData });
+}
+
+const createType = [
+  {
+    type: 'tuple',
+    components: [
+      ...['requestId', 'presetId', 'validTimestamp', 'createFee', 'presaleQuote'].map((name) => ({ name, type: 'uint256' })),
+      { name: 'antiSniperEnabled', type: 'bool' },
+      { name: 'partner', type: 'address' },
+      {
+        name: 'init',
+        type: 'tuple',
+        components: [
+          ...['name', 'symbol', 'tokenUri'].map((name) => ({ name, type: 'string' })),
+          ...['maxSupply', 'saleAmount', 'raiseAmount'].map((name) => ({ name, type: 'uint256' })),
+          { name: 'quoteAsset', type: 'address' },
+          { name: 'tokenSalt', type: 'bytes32' },
+          ...['token', 'vault', 'curve', 'trade', 'migrate', 'customData'].map((name) => ({ name, type: 'bytes' })),
+        ],
+      },
+    ],
+  },
+] as const;
+
+export type LaunchOptions = { list: Hex; laneSeconds: number; maxPerPass: bigint; minCrowd: number; name: string; symbol: string; firstBuy?: bigint; sale?: bigint; raise?: bigint };
+export type Signer = { signMessage(message: { message: { raw: Hex } }): Promise<Hex> };
+
+/** What Core's createToken takes: the launch with its lane, and the signature of this deployment's signer for one creator. */
+export async function launchArgs(signer: Signer, chainId: number, creator: Address, lane: { passes: Address; presetId: string }, o: LaunchOptions, quoteAsset: Address, now: bigint): Promise<[Hex, Hex]> {
+  const trade = encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }], [lane.passes, BigInt(o.list), BigInt(o.laneSeconds), o.maxPerPass, BigInt(o.minCrowd)]);
+  const args = encodeAbiParameters(createType as never, [
+    {
+      requestId: BigInt(Date.now()) * 1000n + BigInt(Math.floor(Math.random() * 1000)),
+      presetId: BigInt(lane.presetId),
+      validTimestamp: now + 3600n,
+      createFee: 0n,
+      presaleQuote: o.firstBuy ?? 0n,
+      antiSniperEnabled: false,
+      partner: zeroAddress,
+      init: { name: o.name, symbol: o.symbol, tokenUri: '', maxSupply: 10n ** 27n, saleAmount: o.sale ?? 8n * 10n ** 26n, raiseAmount: o.raise ?? 10n ** 17n, quoteAsset, tokenSalt: zeroHash, token: '0x', vault: '0x', curve: '0x', trade, migrate: '0x', customData: '0x' },
+    },
+  ] as never);
+  const digest = keccak256(encodePacked(['string', 'uint256', 'address', 'bytes32'], ['createOpenFourToken', BigInt(chainId), creator, keccak256(args)]));
+  return [args, await signer.signMessage({ message: { raw: digest } })];
 }

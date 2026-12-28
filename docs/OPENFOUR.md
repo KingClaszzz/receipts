@@ -86,6 +86,7 @@ uint256 root)` from `Passes`. `opensAt()` on the trade module says when the laun
 | Where | Command | Result |
 | --- | --- | --- |
 | Our own OpenFour set on a local fork of BSC testnet, made with OpenFour's `fork-deploy` | `npm run test:openfour` | 6 of 6 |
+| Our own OpenFour set on BSC testnet itself, made the same way | `npm run deploy`, and `/testnet` on our site | Passes, buys, refusals and new launches from any wallet. The addresses are in [`src/web/testnet.json`](../src/web/testnet.json) |
 | OpenFour's live mainnet Core and Registry, on a local copy of BNB Smart Chain | `npm run test:mainnet` | 2 of 2. All 288 wallets on the December list took a pass. Ten new wallets bought with one, 40 other tries were refused, and after the lane anyone could buy |
 | OpenFour's live mainnet Core, with read-only calls that carry the modules along | `npm run attack` | All 120 tries of a bot were refused, and all 20 buyers with a pass were let in |
 

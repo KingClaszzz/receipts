@@ -1,14 +1,13 @@
 // Puts the lane on a chain: deploys Passes and the modules, registers them on an OpenFour Registry you own, and creates
 // launches with them. Used by scripts/deploy.ts and by the tests.
 import { existsSync, readFileSync } from 'node:fs';
-import { encodeAbiParameters, encodePacked, keccak256, parseAbi, parseEventLogs, toHex, zeroAddress, zeroHash, type Abi, type Account, type Address, type Chain, type Hex, type PublicActions, type Transport, type WalletClient } from 'viem';
-import { coreAbi } from '../src/core/openfour.ts';
+import { keccak256, parseAbi, parseEventLogs, toHex, type Abi, type Account, type Address, type Chain, type Hex, type PublicActions, type Transport, type WalletClient } from 'viem';
+import { coreAbi, launchArgs, type LaunchOptions, type Signer } from '../src/core/openfour.ts';
 
 export type Client = WalletClient<Transport, Chain, Account> & PublicActions<Transport, Chain, Account>;
 /** The addresses OpenFour's fork script writes to out/fork-deployment.json. */
 export type OpenFour = { registry: Address; core: Address; tools: Address; feeRouter: Address };
 export type Lane = { verifier: Address; poseidon: Address; passes: Address; trade: Address; data: Address; validator: Address; presetId: string };
-export type LaunchOptions = { list: Hex; laneSeconds: number; maxPerPass: bigint; minCrowd: number; name: string; symbol: string; firstBuy?: bigint; sale?: bigint; raise?: bigint };
 
 const id = (name: string) => keccak256(toHex(name));
 const BONDING = 1778027615722n; // OpenFour's standard bonding launch
@@ -61,48 +60,10 @@ export async function register(client: Client, openfour: OpenFour, presetId = Bi
   return { trade, data, validator, presetId: String(presetId) };
 }
 
-const createType = [
-  {
-    type: 'tuple',
-    components: [
-      ...['requestId', 'presetId', 'validTimestamp', 'createFee', 'presaleQuote'].map((name) => ({ name, type: 'uint256' })),
-      { name: 'antiSniperEnabled', type: 'bool' },
-      { name: 'partner', type: 'address' },
-      {
-        name: 'init',
-        type: 'tuple',
-        components: [
-          ...['name', 'symbol', 'tokenUri'].map((name) => ({ name, type: 'string' })),
-          ...['maxSupply', 'saleAmount', 'raiseAmount'].map((name) => ({ name, type: 'uint256' })),
-          { name: 'quoteAsset', type: 'address' },
-          { name: 'tokenSalt', type: 'bytes32' },
-          ...['token', 'vault', 'curve', 'trade', 'migrate', 'customData'].map((name) => ({ name, type: 'bytes' })),
-        ],
-      },
-    ],
-  },
-] as const;
-
-/** Create a launch with a lane. `client` has to be the signer of this OpenFour deployment, as in its developer kit. */
-export async function createLaunch(client: Client, openfour: OpenFour, lane: Pick<Lane, 'passes' | 'presetId'>, o: LaunchOptions): Promise<Address> {
-  const quoteAsset = await client.readContract({ address: openfour.core, abi: coreAbi, functionName: 'wrappedNative' });
-  const { timestamp } = await client.getBlock();
-  const trade = encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }], [lane.passes, BigInt(o.list), BigInt(o.laneSeconds), o.maxPerPass, BigInt(o.minCrowd)]);
-  const args = encodeAbiParameters(createType as never, [
-    {
-      requestId: BigInt(Date.now()) * 1000n + BigInt(Math.floor(Math.random() * 1000)),
-      presetId: BigInt(lane.presetId),
-      validTimestamp: timestamp + 3600n,
-      createFee: 0n,
-      presaleQuote: o.firstBuy ?? 0n,
-      antiSniperEnabled: false,
-      partner: zeroAddress,
-      init: { name: o.name, symbol: o.symbol, tokenUri: '', maxSupply: 10n ** 27n, saleAmount: o.sale ?? 8n * 10n ** 26n, raiseAmount: o.raise ?? 10n ** 17n, quoteAsset, tokenSalt: zeroHash, token: '0x', vault: '0x', curve: '0x', trade, migrate: '0x', customData: '0x' },
-    },
-  ] as never);
-  const digest = keccak256(encodePacked(['string', 'uint256', 'address', 'bytes32'], ['createOpenFourToken', BigInt(client.chain.id), client.account.address, keccak256(args)]));
-  const signature = await client.signMessage({ message: { raw: digest } });
-  const { request } = await client.simulateContract({ address: openfour.core, abi: coreAbi, functionName: 'createToken', args: [args, signature], value: o.firstBuy ?? 0n });
+/** Create a launch with a lane. `signer` has to be the one this OpenFour deployment knows, in its developer kit the deployer. */
+export async function createLaunch(client: Client, openfour: OpenFour, lane: Pick<Lane, 'passes' | 'presetId'>, o: LaunchOptions, signer: Signer = client): Promise<Address> {
+  const [quoteAsset, { timestamp }] = await Promise.all([client.readContract({ address: openfour.core, abi: coreAbi, functionName: 'wrappedNative' }), client.getBlock()]);
+  const { request } = await client.simulateContract({ address: openfour.core, abi: coreAbi, functionName: 'createToken', args: await launchArgs(signer, client.chain.id, client.account.address, lane, o, quoteAsset, timestamp), value: o.firstBuy ?? 0n });
   const receipt = await done(client, await client.writeContract(request));
   return parseEventLogs({ abi: coreAbi, eventName: 'TokenCreated', logs: receipt.logs })[0].args.token;
 }

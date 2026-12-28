@@ -1,6 +1,7 @@
 // Build everything the site reads, from the collected data, into public/lists:
 //   <root>.json  one list: its rule and its wallets, named after its Merkle root
 //   index.json   which lists exist, how big they are, and the numbers of the season
+//   trades.json  the month's trades with a number in place of each address, for counting whom a post fits
 //   w/<xx>.json  what each wallet did, in 256 files by the first two characters of the address, so that looking a
 //                wallet up tells the host two characters and not the wallet
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,6 +13,7 @@ import { PRACTICE, PRACTICE_ON } from '../src/core/practice.ts';
 import { HOLDS, type Position } from '../src/core/record.ts';
 import { SEASON } from '../src/core/season.ts';
 import { order, tree } from '../src/core/tree.ts';
+import { tradesOf } from '../src/core/words.ts';
 import { contracts, coverage, LISTS, record } from './store.ts';
 import { RECORD_DAYS, rush, study } from './study.ts';
 
@@ -99,6 +101,7 @@ const index = {
     .sort((a, b) => b.buyers - a.buyers),
 };
 writeFileSync(`${LISTS}/index.json`, JSON.stringify(index));
+writeFileSync(`${LISTS}/trades.json`, JSON.stringify(tradesOf(wallets))); // for the page that reads a post
 
 // What each wallet did, and which lists it is on. Launch names are repeated per file, so one file is all a look-up needs.
 const on = new Map<string, [claim: Claim, token: string][]>();

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { decodeAbiParameters, encodeAbiParameters, getAddress, keccak256, recoverMessageAddress, toHex, type Address, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount, setSignEntropy } from 'viem/accounts';
-import { commitmentOf, listTree, passesAbi, passText, usePass } from '../src/core/pass.ts';
+import { commitmentOf, crowd, listTree, nullifierOf, passesAbi, passText, usePass } from '../src/core/pass.ts';
 import { accounts, actor, chain, deploy, files } from './chain.ts';
 
 const person = (i: number) => getAddress(`0x${keccak256(toHex(`person ${i}`)).slice(26)}`);
@@ -71,6 +71,7 @@ test('one pass gives one nullifier for each launch, whoever uses it, and unrelat
   assert.equal(a, b, 'a second wallet does not make it a second pass');
   assert.notEqual(a, c);
   assert.notEqual(a, d);
+  assert.equal(nullifierOf(secret(3), TOKEN), a, 'known without making the proof');
 });
 
 test('a pass taken later does not break older proofs, and rests on its own', async () => {
@@ -79,6 +80,10 @@ test('a pass taken later does not break older proofs, and rests on its own', asy
   await check(open(before));
   const late = open(await usePass(secret(12), await read(), TOKEN, FRESH, files));
   await assert.rejects(check(late), /StillResting/);
+  // So a page proves it about the passes that have rested, which are the first twelve.
+  const { all, rested } = await crowd(chain as never, passes, list);
+  assert.deepEqual([all.length, rested], [13, 12]);
+  await check(open(await usePass(secret(6), all.slice(0, rested), TOKEN, FRESH, files)));
   await assert.rejects(usePass(secret(13), await read(), TOKEN, FRESH, files), /not been taken/);
 });
 
@@ -91,10 +96,10 @@ test('copying somebody’s waiting `take` costs the copier a pass and the victim
   await check(open(await usePass(secret(14), await read(), TOKEN, FRESH, files)));
 });
 
-test('the site may ask the node of the practice launch, and no other host', () => {
+test('the site may ask the nodes of the two practice launches, and no other host', () => {
   const policy: string = JSON.parse(readFileSync('vercel.json', 'utf8')).headers.flatMap((h: any) => h.headers).find((h: any) => h.key === 'Content-Security-Policy').value;
   const hosts = policy.match(/https?:\/\/[^\s;]+/g);
-  assert.deepEqual(hosts, [JSON.parse(readFileSync('src/web/lane.json', 'utf8')).rpc]);
+  assert.deepEqual(hosts, ['lane', 'testnet'].map((name) => JSON.parse(readFileSync(`src/web/${name}.json`, 'utf8')).rpc));
 });
 
 test('the tree of a list is the one OpenZeppelin documents', () => {

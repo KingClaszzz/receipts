@@ -42,8 +42,8 @@ drops its colours, the 3D and the contents.
 Things on these pages have a thickness, and that is where the 3D comes from.
 
 - One 3D piece on each page, and it shows the page's subject: the rack of slabs and the card taken apart on the landing
-  page, the binder on `/cards`, the slab under a loupe on `/check`, the slab with a slip on `/groups`, the ring of
-  passes on `/launch`, the stacks of cards on `/data`, the bound book on `/paper`. The stacks are a chart, so they are
+  page, the binder on `/cards`, the slab under a loupe on `/check`, the board of blocks on `/post`, the slab with a slip on `/groups`, the ring of
+  passes on `/launch`, the stacks of cards on `/data`, one pass on `/testnet`, the bound book on `/paper`. The stacks are a chart, so they are
   drawn without perspective and their heights compare.
 - Built with CSS transforms and SVG. No 3D library, no canvas.
 - A slider is a keycap in a sunk track. It moves along the track and nowhere else.

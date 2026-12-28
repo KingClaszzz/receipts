@@ -67,7 +67,12 @@ export function Landing() {
                 </p>
               </div>
               <PostTable rows={monthRows(index)} />
-              <p className="small">For each card, the wallet in the middle of its list. The words are examples, the counts are December’s. <Go to="/cards">See it for your own wallet</Go></p>
+              <p className="small">For each card, the wallet in the middle of its list. The words are examples, the counts are December’s.</p>
+              <div className="actions">
+                <Go to="/post" className="btn">
+                  Check a post before you send it
+                </Go>
+              </div>
             </>
           ) : null}
         </div>
@@ -166,12 +171,12 @@ export function Landing() {
             <div>
               <dt>The launch lane</dt>
               <dd>
-                Two contracts that OpenFour’s Core calls on every buy. Try to get past them here, in the Core that runs on BNB Smart Chain today. You need no wallet. <Go to="/launch">Try the lane</Go>
+                Two contracts that OpenFour’s Core calls on every buy. Try to get past them here, in the Core that runs on BNB Smart Chain today. You need no wallet. <Go to="/launch">Try the lane</Go>, or <Go to="/testnet">buy for real on testnet</Go>, with your wallet or a guest account.
               </dd>
             </div>
             <div>
               <dt>This page</dt>
-              <dd>Its security header lets it talk to this site and to one public BSC node, and to nobody else. Your browser enforces that, and any developer console shows it.</dd>
+              <dd>Its security header lets it talk to this site and to two public BSC nodes, and to nobody else. Your browser enforces that, and any developer console shows it.</dd>
             </div>
             <div>
               <dt>The reasoning</dt>

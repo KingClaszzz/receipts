@@ -1,45 +1,51 @@
-// Puts the practice launch on BSC testnet: Passes, the lane modules on your own OpenFour fork, 25 practice wallets that
-// each take a pass, and one launch whose lane stays open for months so that anyone can try it. It spends testnet BNB.
+// Puts the lane on BSC testnet, for /testnet on the site: Passes, the lane modules on your own OpenFour fork, 25 practice
+// wallets that each take a pass, and one launch whose lane lasts for months so that anyone can try it. The list is the
+// December list plus the practice wallets. It spends testnet BNB.
 //
 //   OPENFOUR_JSON=<fork-deployment.json from OpenFour's developer/fork-deploy> TESTNET_KEY=0x… npm run deploy
 //
+// Run OpenFour's fork script with SIGNER_ADDRESS set to SIGNER from src/core/practice.ts.
+//
 // A pass rests for an hour before it works. Run the same command again after that: it makes the one real buy the page
 // needs to show a used pass, and sends three buys that the lane refuses, so that both can be looked up on the chain.
-// Everything it did is in src/web/lane.json, which the site reads. If it stops half-way, run it again: it goes on there.
+// Everything it did is in src/web/testnet.json, which the site reads. If it stops half-way, run it again: it goes on there.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createWalletClient, http, parseAbi, parseEther, publicActions, toHex, type Address, type Hex } from 'viem';
 import { generatePrivateKey, nonceManager, privateKeyToAccount, privateKeyToAddress } from 'viem/accounts';
 import { bscTestnet } from 'viem/chains';
-import { coreAbi, refusal, toolsAbi, type Practice } from '../src/core/openfour.ts';
-import { commitmentOf, listTree, passesAbi, passText, usePass } from '../src/core/pass.ts';
-import { passHolder, PASSES } from '../src/core/practice.ts';
+import { coreAbi, refusal, toolsAbi, type Testnet } from '../src/core/openfour.ts';
+import { commitmentOf, crowd, listTree, passesAbi, passText, usePass } from '../src/core/pass.ts';
+import { passHolder, PASSES, SIGNER, testnetList } from '../src/core/practice.ts';
 import { createLaunch, deployPasses, done, register, type Client, type Lane, type OpenFour } from './lane.ts';
 
-const RPC = process.env.RPC_URL ?? 'https://bsc-testnet-rpc.publicnode.com';
-const OUT = process.env.LANE_JSON ?? 'src/web/lane.json';
-const MAX = 5_000_000n * 10n ** 18n; // half a percent of the supply for one pass
+// BNB Chain's own node. Not every public one takes transactions: publicnode's often answers "txpool is full".
+const RPC = process.env.RPC_URL ?? 'https://bsc-testnet.bnbchain.org';
+const OUT = process.env.LANE_JSON ?? 'src/web/testnet.json';
+const MAX = 5_000_000n * 10n ** 18n; // for one pass, of 800 million
 const DAYS = 150;
 
 if (!process.env.OPENFOUR_JSON || !process.env.TESTNET_KEY) throw new Error('Set OPENFOUR_JSON and TESTNET_KEY. See the top of this file.');
-const connect = (key: Hex) => createWalletClient({ account: privateKeyToAccount(key, { nonceManager }), chain: bscTestnet, transport: http(RPC) }).extend(publicActions) as Client;
+const connect = (key: Hex) => createWalletClient({ account: privateKeyToAccount(key, { nonceManager }), chain: bscTestnet, transport: http(RPC, { retryCount: 5 }) }).extend(publicActions) as Client;
 const me = connect(process.env.TESTNET_KEY as Hex);
 if ((await me.getChainId()) !== bscTestnet.id) throw new Error('This only runs on BSC testnet.');
 const openfour: OpenFour = JSON.parse(readFileSync(process.env.OPENFOUR_JSON, 'utf8')).addresses;
 
-type Saved = Partial<Practice> & { lane?: Partial<Lane> };
-const found: Saved = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, 'utf8')) ?? {}) : {};
-const saved: Saved = found.state ? {} : found; // the launch of scripts/overlay.ts is on no chain
+type Saved = Partial<Omit<Testnet, 'lane'>> & { lane?: Partial<Lane> };
+const saved: Saved = existsSync(OUT) ? (JSON.parse(readFileSync(OUT, 'utf8')) ?? {}) : {};
 const save = (more: Saved) => writeFileSync(OUT, JSON.stringify(Object.assign(saved, more), null, 2) + '\n');
 const holders = Array.from({ length: PASSES }, (_, i) => passHolder(i));
-const list = listTree(holders.map((h) => h.address)).root;
+const december: string = saved.december ?? JSON.parse(readFileSync('public/lists/index.json', 'utf8')).all.steady[0];
+const wallets = testnetList(JSON.parse(readFileSync(`public/lists/${december}.json`, 'utf8')).wallets);
+const list = listTree(wallets).root;
 
 if (!saved.lane) {
   const lane = await deployPasses(me);
-  save({ rpc: RPC, explorer: 'https://testnet.bscscan.com', core: openfour.core, tools: openfour.tools, passes: lane.passes, list, maxPerPass: String(MAX), txs: {}, lane });
+  save({ rpc: RPC, explorer: 'https://testnet.bscscan.com', core: openfour.core, tools: openfour.tools, passes: lane.passes, list, december, maxPerPass: String(MAX), txs: {}, lane });
   console.log('Passes deployed', lane.passes);
 }
 if (!saved.lane!.presetId) {
-  save({ lane: { ...saved.lane, ...(await register(me, openfour)) } });
+  const lane = await register(me, openfour);
+  save({ presetId: lane.presetId, lane: { ...saved.lane, ...lane } });
   console.log('modules and preset registered', saved.lane);
 }
 
@@ -47,9 +53,9 @@ if (!saved.lane!.presetId) {
 const passes = { address: saved.passes!, abi: passesAbi } as const;
 for (const [i, holder] of holders.entries()) {
   if (await me.readContract({ ...passes, functionName: 'taken', args: [BigInt(list), holder.address] })) continue;
-  const { path } = listTree(holders.map((h) => h.address), holder.address);
+  const { path } = listTree(wallets, holder.address);
   const args = [BigInt(list), commitmentOf(await holder.signMessage({ message: passText(list) })), path!] as const;
-  const wallet = createWalletClient({ account: holder, chain: bscTestnet, transport: http(RPC) }).extend(publicActions) as Client;
+  const wallet = createWalletClient({ account: holder, chain: bscTestnet, transport: http(RPC, { retryCount: 5 }) }).extend(publicActions) as Client;
   const gas = ((await me.estimateContractGas({ ...passes, functionName: 'take', args, account: holder.address })) * 12n) / 10n;
   const gasPrice = await me.getGasPrice();
   await done(me, await me.sendTransaction({ to: holder.address, value: gas * gasPrice }));
@@ -60,7 +66,7 @@ for (const [i, holder] of holders.entries()) {
 }
 
 if (!saved.token) {
-  const token = await createLaunch(me, openfour, saved.lane as Lane, { list, laneSeconds: DAYS * 86_400, maxPerPass: MAX, minCrowd: 10, name: 'Receipts practice launch', symbol: 'PRACTICE' });
+  const token = await createLaunch(me, openfour, saved.lane as Lane, { list, laneSeconds: DAYS * 86_400, maxPerPass: MAX, minCrowd: 10, name: 'Receipts practice launch', symbol: 'PRACTICE' }, SIGNER);
   const t = await me.readContract({ address: openfour.core, abi: coreAbi, functionName: 'tokens', args: [token] });
   const opensAt = Number(await me.readContract({ address: t[12], abi: parseAbi(['function opensAt() view returns (uint256)']), functionName: 'opensAt' }));
   save({ token, trade: t[12], data: t[15], opensAt });
@@ -68,9 +74,11 @@ if (!saved.token) {
 }
 
 const amount = 1_000_000n * 10n ** 18n;
+// The passes that have rested, or all of them while none has: then the lane says how long they still have to.
+const members = crowd(me, saved.passes!, list).then(({ all, rested }) => all.slice(0, rested >= 10 ? rested : undefined));
 /** A proof that `who` holds one of the practice passes. */
 const show = async (pass: number, who: Address) =>
-  usePass(await holders[pass].signMessage({ message: passText(list) }), await me.readContract({ ...passes, functionName: 'passesOf', args: [BigInt(list)] }), saved.token!, who, { wasm: 'public/zk/semaphore-16.wasm', zkey: 'public/zk/semaphore-16.zkey' });
+  usePass(await holders[pass].signMessage({ message: passText(list) }), await members, saved.token!, who, { wasm: 'public/zk/semaphore-16.wasm', zkey: 'public/zk/semaphore-16.zkey' });
 
 if (saved.usedPass === undefined) {
   // One real buy with pass 0, from a wallet nobody has seen before.

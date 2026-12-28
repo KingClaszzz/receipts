@@ -4,16 +4,15 @@ import { cardId, message, NOTE_MAX, pack, type Card } from '../core/card.ts';
 import { ALL, CLAIMS, FLOOR, WINS, type Claim } from '../core/claims.ts';
 import { PRACTICE } from '../core/practice.ts';
 import { tree } from '../core/tree.ts';
+import { Go } from './App.tsx';
 import { Ledger } from './Ledger.tsx';
 import { Lookup } from './Lookup.tsx';
 import { heldHour, judged, PostTable, words } from './Posted.tsx';
 import { Raw, Slab, type Face } from './Slab.tsx';
 import { capital, cut as cutTo, getList, getRecord, handover, launchUrl, listUrl, number, readRequest, say, short, trim, useIndex, type Index, type List, type OnList, type Request, type WalletRecord } from './data.ts';
 import { certOf, savePicture, seedOf, shareText, store } from './share.ts';
+import { provider } from './wallet.ts';
 import { checker, maker } from './zk.ts';
-
-type Provider = { request(args: { method: string; params?: unknown[] }): Promise<unknown> };
-const provider = () => (window as { ethereum?: Provider }).ethereum;
 
 export default function Cards() {
   const state = useIndex();
@@ -179,7 +178,7 @@ export default function Cards() {
                 <h2 className="h3">What the same facts give away in a post</h2>
                 <p>
                   Leaving the address out is not enough: the trades are public, so anyone can look up which wallets the words fit.{' '}
-                  {record.practice ? `The practice launches are made up, so the numbers are those of the middle wallet in ${index.season.name}.` : 'This is the most careful way to say each thing.'}
+                  {record.practice ? `The practice launches are made up, so the numbers are those of the middle wallet in ${index.season.name}.` : 'This is the most careful way to say each thing.'} <Go to="/post">Check your own words</Go>
                 </p>
                 <PostTable rows={record.said.map(({ claim, fits, about }) => ({ claim, says: words(claim, about, record.trades), fits: fits ?? index.posts.cards[claim]!.middle, size: lists[claim]![1] }))} />
               </div>

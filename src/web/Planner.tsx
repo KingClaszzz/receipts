@@ -1,7 +1,12 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import type { Address } from 'viem';
 import { laneAbi, practiceClient, withRules } from '../core/openfour.ts';
-import { number, percent, type Index } from './data.ts';
+import { Go } from './App.tsx';
+import { cut, number, percent, type Index } from './data.ts';
 import { ask, live, regular, stranger, type Answer } from './door.ts';
+import { guest, openGuest } from './guest.ts';
+import { create, net } from './testnet.ts';
+import { asks, connect, provider, trouble } from './wallet.ts';
 
 /** Tokens for sale in the practice launch, as in a Four.meme launch: 80% of a billion. */
 const SALE = 800_000_000;
@@ -17,6 +22,52 @@ function Step({ id, label, help, value, shown, max, onChange }: { id: string; la
       <input id={id} type="range" min={0} max={max} step={1} value={value} aria-valuetext={shown} onChange={(e) => onChange(Number(e.target.value))} />
       <p className="small">{help}</p>
     </div>
+  );
+}
+
+/** The same rules as a real launch on BSC testnet, from the visitor's own wallet or a guest account. */
+function Create({ rules, length, no }: { rules: { laneSeconds: number; maxPerPass: bigint; minCrowd: number }; length: string; no: boolean }) {
+  const [name, setName] = useState('');
+  const [symbol, setSymbol] = useState('');
+  const [state, setState] = useState<{ step: 'idle' | 'busy' } | { step: 'done'; token: Address } | { step: 'failed'; why: string }>({ step: 'idle' });
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    setState({ step: 'busy' });
+    try {
+      if (!provider() || guest()) await openGuest();
+      setState({ step: 'done', token: await create(await connect(net), { ...rules, name: name.trim(), symbol: symbol.trim() }) });
+    } catch (e) {
+      setState({ step: 'failed', why: trouble(e) });
+    }
+  };
+  return (
+    <form className="create" onSubmit={send}>
+      <h3>Create it on BSC testnet</h3>
+      <div className="field">
+        <label htmlFor="create-name">Name</label>
+        <input id="create-name" className="input" required placeholder="Lane test" autoComplete="off" value={name} onChange={(e) => setName(cut(e.target.value, 24))} />
+      </div>
+      <div className="field">
+        <label htmlFor="create-symbol">Ticker</label>
+        <input id="create-symbol" className="input" required placeholder="LANE" autoComplete="off" value={symbol} onChange={(e) => setSymbol(cut(e.target.value, 10))} />
+      </div>
+      <button className="btn" disabled={no || state.step === 'busy' || !name.trim() || !symbol.trim()} aria-busy={state.step === 'busy'}>
+        Create the launch
+      </button>
+      <p role="status" className={state.step === 'failed' ? 'bad' : undefined}>
+        {state.step === 'busy' ? (
+          `${asks('create it')} Then it takes a few seconds.`
+        ) : state.step === 'failed' ? (
+          state.why
+        ) : state.step === 'done' ? (
+          <>
+            Created. The lane is shut to strangers for {length}, from now. <Go to={`/testnet?launch=${state.token}`}>Buy in it with a pass</Go>
+          </>
+        ) : (
+          `A real launch in our copy of OpenFour, from ${provider() && !guest() ? 'your own wallet. It costs a little test BNB.' : 'a guest account in this browser. It costs you nothing.'}`
+        )}
+      </p>
+    </form>
   );
 }
 
@@ -128,6 +179,7 @@ export function Planner({ index }: { index: Index }) {
         <p className="small">
           The try uses our practice launch with your numbers in place of its own. It is a read-only call, so nothing is created or bought.{few > 25 ? ` Only 25 passes are taken there, so with ${few} it stays shut for everyone. That is the rule working.` : ''}
         </p>
+        <Create key={`${minutes} ${limit} ${crowd}`} rules={{ laneSeconds: lane.minutes * 60, maxPerPass, minCrowd: few }} length={plural(lane.minutes, 'minute')} no={tooMuch} />
       </div>
     </section>
   );
