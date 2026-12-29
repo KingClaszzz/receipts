@@ -38,7 +38,7 @@ test(`every wallet on the list of ${season.name} can take a pass, and nobody els
 
 test('OpenFour’s mainnet Core sells to each pass once, and to nobody else', async () => {
   await wait(3601);
-  const token = await createLaunch(me, openfour, lane, { list, laneSeconds: 600, maxPerPass: LIMIT, minCrowd: 200, name: 'Lane on mainnet', symbol: 'LANE' });
+  const token = await createLaunch(me, openfour, lane, { list, laneSeconds: 600, maxPerPass: LIMIT, minCrowd: 100, name: 'Lane on mainnet', symbol: 'LANE' });
   const trade = (await copy.readContract({ address: openfour.core, abi, functionName: 'tokens', args: [token] }))[12];
   const buy = async (trader: Address, amount: bigint, proof: Hex) => {
     const value = parseEther('1');
@@ -50,14 +50,15 @@ test('OpenFour’s mainnet Core sells to each pass once, and to nobody else', as
     assert.equal((await refusal(copy as never, trade, token, trader, amount, proof))?.errorName, why);
   };
   let gas = 0n;
+  const step = Math.floor(wallets.length / 10); // ten passes from all over the list
   for (let i = 0; i < 10; i++) {
     const fresh = await nobody(`regular ${i}`), bot = await nobody(`bot ${i}`);
-    const proof = await usePass(secret(i * 28), commitments, token, fresh, files);
+    const proof = await usePass(secret(i * step), commitments, token, fresh, files);
     await refused('LaneNeedsPass', bot, LIMIT);
     await refused('BadProof', bot, LIMIT, proof);
     await refused('TooMuch', fresh, LIMIT + 1n, proof);
     gas = (await buy(fresh, LIMIT, proof)).gasUsed;
-    await refused('PassAlreadyUsed', bot, LIMIT, await usePass(secret(i * 28), commitments, token, bot, files));
+    await refused('PassAlreadyUsed', bot, LIMIT, await usePass(secret(i * step), commitments, token, bot, files));
   }
   await wait(601);
   const open = await buy(await nobody('anyone'), LIMIT, '0x');

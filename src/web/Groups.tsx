@@ -65,7 +65,7 @@ export default function Groups() {
                 ) : null}
               </div>
               <p className="small" role="status">
-                {copied ? 'Copied. Members open it, make the card and send you its link.' : state === 'failed' ? 'The lists could not be loaded. Reload the page to try again.' : link ? 'The request is in the link itself. Nothing is stored here.' : 'Name your group to get the link.'}
+                {copied ? 'Copied. Members open it, make the card and send you its link.' : state === 'failed' ? 'The lists could not be loaded. Reload the page to try again.' : link ? 'The request is in the link itself, after the #, so it never reaches our server. Nothing is stored here.' : 'Name your group to get the link.'}
               </p>
             </div>
           </div>

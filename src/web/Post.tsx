@@ -3,7 +3,7 @@ import { CLAIMS } from '../core/claims.ts';
 import { anyTrade, cardsFor, fits, names, read, wider, type Post as Read } from '../core/words.ts';
 import { Go } from './App.tsx';
 import { Pegs } from './Pegs.tsx';
-import { getTrades, number, trim, useIndex } from './data.ts';
+import { day, getTrades, number, trim, useIndex } from './data.ts';
 
 const load = () => getTrades().then((trades) => ({ trades, known: names(trades) }));
 type Loaded = Awaited<ReturnType<typeof load>>;
@@ -12,7 +12,7 @@ const wallets = (n: number) => (n === 1 ? '1 wallet' : `${number(n)} wallets`);
 /** What the reader understood, so that a wrong guess is noticed. */
 function understood(post: Read): string[] {
   const about = post.about.flatMap(({ named, facts }) => [
-    ...(named ? [!named.launches.length ? `${trim(named.says)}, which is no launch from December` : named.launches.length > 1 ? `${trim(named.says)}, a name that ${named.launches.length} launches share` : trim(named.says)] : []),
+    ...(named ? [!named.launches.length ? `${trim(named.says)}, which is not among the launches we have` : named.launches.length > 1 ? `${trim(named.says)}, a name that ${named.launches.length} launches share` : trim(named.says)] : []),
     ...facts.map((f) => f.says),
   ]);
   return [...new Set([...about, ...(post.habit ? [`held ${post.habit.held} of ${post.habit.of}`] : [])])];
@@ -29,7 +29,9 @@ export default function Post() {
   const result = useMemo(() => {
     if (!loaded || !words.trim()) return null;
     const post = read(words, loaded.known);
-    return { post, n: fits(post, loaded.trades), ways: wider(post, loaded.trades), cards: cardsFor(post, loaded.trades) };
+    // Bots do not post, so the crowd is counted without them (unless only bots fit).
+    const n = fits(post, loaded.trades, true);
+    return { post, n, bots: (fits(post, loaded.trades) ?? 0) - (n ?? 0), ways: wider(post, loaded.trades, true), cards: cardsFor(post, loaded.trades) };
   }, [loaded, words]);
 
   async function start() {
@@ -53,7 +55,9 @@ export default function Post() {
 
   const n = result?.n ?? null;
   const unread = result?.post.unread ?? [];
+  const why = result?.post.why ?? [];
   const all = index && index !== 'failed' ? index : null;
+  const upTo = all ? (all.season.closed ? `every trade of ${all.season.name}` : `the trades up to ${day(all.season.time)}`) : 'the month’s trades';
   return (
     <section className="section section--app">
       <div className="wrap desk">
@@ -66,7 +70,7 @@ export default function Post() {
             <label htmlFor="post">Your post</label>
             <textarea id="post" className="input" rows={3} autoComplete="off" maxLength={600} placeholder="Made 2.31x on $CAT and held it for a day" value={text} onFocus={start} onChange={(e) => setText(e.target.value)} />
             <p className={state === 'failed' ? 'bad' : 'small'} role={state === 'failed' ? 'alert' : undefined}>
-              {state === 'failed' ? 'December’s trades could not be loaded. Click in the field to try again.' : state === 'loading' ? 'Loading December’s trades, 0.4 MB.' : 'In English or Chinese. It is read in this tab and sent to nobody.'}
+              {state === 'failed' ? 'The trades could not be loaded. Click in the field to try again.' : state === 'loading' ? 'Loading the trades, 0.4 MB.' : `In English or Chinese. We have ${upTo}. Your post is read in this tab and sent to nobody.`}
             </p>
           </div>
           <div className="actions">
@@ -94,13 +98,13 @@ export default function Post() {
                     ? 'That does not make it safe. Others can look up the part below, and it may lead to one wallet.'
                     : 'Name a launch with a $ in front, a result like 2.31x, or how long you held.'
                   : result.post.about.some((a) => a.named && !a.named.launches.length)
-                    ? 'We know the launches of December only, by the name they have on the chain.'
+                    ? `We have ${upTo}, and know each launch by the name it has on the chain. A newer launch is not counted.`
                     : n === 0
                       ? 'That does not make it safe. The number may be written another way on the chain, or the trade was not a buy on the Four.meme curve in December.'
                       : n === 1
                         ? 'Anyone can find it in the public trades, and then read everything else that wallet did.'
                         : unread.length
-                          ? 'The real crowd is smaller. This number leaves out a part of your post that others can look up.'
+                          ? 'The real crowd is smaller. This number leaves out the part of your post named below, and others can look it up.'
                           : n < 10
                             ? 'Too few to hide in. The time of the post or one more detail is enough to tell them apart.'
                             : n < 100
@@ -109,12 +113,13 @@ export default function Post() {
             </p>
             {result && n !== null ? (
               <p>
-                We read: <b>{understood(result.post).join(', ')}</b>.{text === sample ? ' This is somebody’s real trade. We show how many wallets it fits, and not which.' : ''}
+                We read: <b>{understood(result.post).join(', ')}</b>.{result.bots > 0 ? ` Not counting ${result.bots === 1 ? 'one wallet that looks like a bot' : `${number(result.bots)} wallets that look like bots`}: new wallets, or copies of another wallet.` : ''}
+                {text === sample ? ' This is somebody’s real trade. We show how many wallets it fits, and not which.' : ''}
               </p>
             ) : null}
             {unread.length ? (
               <p>
-                <b className="stamp">Not fully counted</b> {unread.map((u) => `“${u}”`).join(', ')}. {unread.some((u) => /^0x/i.test(u)) ? 'An address or a transaction names the wallet or the launch by itself.' : 'Amounts, times and the like are in the public trades too.'}
+                <b className="stamp">Not counted</b> {unread.map((u) => `“${u}”`).join(', ')}. {why.length ? why.join(' ') : unread.some((u) => /^0x/i.test(u)) ? 'An address or a transaction names the wallet or the launch by itself.' : 'We cannot say how much these give away, so the number above is the most it can be.'}
               </p>
             ) : null}
             {result && n !== null && (result.ways.length || result.cards.length) ? (

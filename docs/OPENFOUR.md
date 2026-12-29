@@ -87,7 +87,7 @@ uint256 root)` from `Passes`. `opensAt()` on the trade module says when the laun
 | --- | --- | --- |
 | Our own OpenFour set on a local fork of BSC testnet, made with OpenFour's `fork-deploy` | `npm run test:openfour` | 6 of 6 |
 | Our own OpenFour set on BSC testnet itself, made the same way | `npm run rounds`, and `/testnet` on our site | Three launches with a lane of ten minutes: 90 buys with a pass went through and 105 other tries were refused, all of them ours. Anyone can take a pass, buy and create a launch there. The addresses are in [`src/web/testnet.json`](../src/web/testnet.json) |
-| OpenFour's live mainnet Core and Registry, on a local copy of BNB Smart Chain | `npm run test:mainnet` | 2 of 2. All 288 wallets on the December list took a pass. Ten new wallets bought with one, 40 other tries were refused, and after the lane anyone could buy |
+| OpenFour's live mainnet Core and Registry, on a local copy of BNB Smart Chain | `npm run test:mainnet` | 2 of 2. All 199 wallets on the December list took a pass. Ten new wallets bought with one, 40 other tries were refused, and after the lane anyone could buy |
 | OpenFour's live mainnet Core, with read-only calls that carry the modules along | `npm run attack` | All 120 tries of a bot were refused, and all 20 buyers with a pass were let in |
 
 In the third one the copy lets us act as the owner of the Registry for the three calls above, and as the wallets on
@@ -102,6 +102,12 @@ same with four buttons. Nothing was sent to mainnet.
   chain, the validator is the place: it can hold the roots you accept.
 - **Passes can be lent or sold.** One buy for each pass, up to a limit, is the only brake.
 - **Somebody with many listed wallets gets many passes.** For our December lists they would have had to hold with all of
-  them before the lists existed.
+  them before the lists existed. The lists leave out new wallets and count look-alike wallets once: on 29 December that
+  took a fleet of 70 steady hands down to one. A new month can still be farmed, with three small buys a wallet that mostly
+  come back on selling, and whoever holds many passes also learns that the other buys came from the rest.
 - **Gas.** In mainnet's Core a buy with a pass used about 801,600 gas, against 517,048 for the same buy after the lane.
-- **Trust in the setup.** The proof system is Semaphore v4 with its own circuit, keys and verifier, unchanged.
+- **Trust in the setup.** The proof system is Semaphore v4 with its own circuit, keys and verifier, unchanged. It runs
+  on BN254, which the Ethereum Foundation
+  [said on 6 December 2026](https://blog.ethereum.org/2026/12/06/bn254-security-warning) should now be treated as
+  insecure. Whoever could break it could forge passes and buy as often as they like during the lane, each time up to
+  the limit. Nobody would learn which pass bought, and a launch is open to all once its lane ends.

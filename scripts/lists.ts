@@ -6,7 +6,7 @@
 //                wallet up tells the host nothing
 import { writeFileSync } from 'node:fs';
 import { toHex } from 'viem';
-import { ALL, byWallet, CLAIMS, FLOOR, listFor, multiple, ONE_LAUNCH, twins, type Claim } from '../src/core/claims.ts';
+import { ALL, byWallet, CLAIMS, FLOOR, listFor, multiple, ONE_LAUNCH, type Claim } from '../src/core/claims.ts';
 import { listTree } from '../src/core/pass.ts';
 import { asPosted, posts } from '../src/core/posts.ts';
 import { PRACTICE, PRACTICE_ON } from '../src/core/practice.ts';
@@ -15,7 +15,7 @@ import { SEASON } from '../src/core/season.ts';
 import { order, tree } from '../src/core/tree.ts';
 import { tradesOf } from '../src/core/words.ts';
 import type { Records } from '../src/web/data.ts';
-import { contracts, coverage, LISTS, record } from './store.ts';
+import { contracts, coverage, leftOut, LISTS, record } from './store.ts';
 import { RECORD_DAYS, rush, study } from './study.ts';
 
 const [first, head] = coverage().at(-1)!;
@@ -26,11 +26,11 @@ const to = SEASON.to ?? Math.floor(head / 1000) * 1000; // while the season runs
 const { launches, positions, missing } = record(from, to);
 if (missing) throw new Error(`${missing} balances are still missing. Run: npm run holding`);
 const wallets = byWallet(positions);
-const same = twins(wallets);
+const { young, same, skip } = await leftOut(wallets);
 // Only listed addresses need the contract check, so work out the lists first and filter after.
 const graduated = [...launches.values()].filter((l) => l.graduated);
 const claims = Object.keys(CLAIMS) as Claim[];
-const groups = [...claims.map((claim) => ({ token: ALL, claim })), ...graduated.flatMap((l) => ONE_LAUNCH.map((claim) => ({ token: l.token, claim })))].map((g) => ({ ...g, wallets: listFor(wallets, g.token, g.claim, (w) => same.has(w)) }));
+const groups = [...claims.map((claim) => ({ token: ALL, claim })), ...graduated.flatMap((l) => ONE_LAUNCH.map((claim) => ({ token: l.token, claim })))].map((g) => ({ ...g, wallets: listFor(wallets, g.token, g.claim, skip) }));
 const code = await contracts([...new Set(groups.flatMap((g) => g.wallets))]);
 
 const time = async (block: number) => {
@@ -59,8 +59,8 @@ for (const g of groups) {
 }
 
 const steady = lists[ALL]?.steady && order(groups.find((g) => g.token === ALL && g.claim === 'steady')!.wallets.filter((w) => !code.has(w)));
-// The same facts in a post instead of on a card: how many wallets the words fit.
-const post = posts(wallets);
+// The same facts in a post instead of on a card: how many wallets the words fit. Bots do not post, so they are not counted.
+const post = posts(new Map([...wallets].filter(([w]) => !skip(w))));
 const middle = (ns: number[]) => ns.sort((a, b) => a - b)[ns.length >> 1];
 const saying = Object.fromEntries(
   claims.filter((c) => lists[ALL]?.[c]).map((claim) => {
@@ -78,7 +78,7 @@ const share = (step: number) => {
   const due = positions.filter((p) => p.kept[step] !== undefined);
   return { read: due.length, held: due.filter((p) => p.kept[step]! >= HOLDS).length };
 };
-const later = study(positions, from);
+const later = study(positions, from, young);
 const index = {
   season: { id: SEASON.id, name: SEASON.name, closed: SEASON.to !== undefined, ...cut },
   launches: launches.size,
@@ -90,7 +90,8 @@ const index = {
   study: { days: RECORD_DAYS, ...later },
   rush: rush(positions),
   posts: { wins: wins.length, alone: alone(wins), big: { wins: big.length, alone: alone(big) }, cards: saying },
-  twins: same.size,
+  copies: same.size,
+  young: young.size,
   all: lists[ALL] ?? {},
   practice,
   pass: steady ? { list: String(listTree(steady).root), size: steady.length } : null,
@@ -100,7 +101,7 @@ const index = {
     .sort((a, b) => b.buyers - a.buyers),
 };
 writeFileSync(`${LISTS}/index.json`, JSON.stringify(index));
-writeFileSync(`${LISTS}/trades.json`, JSON.stringify(tradesOf(wallets))); // for the page that reads a post
+writeFileSync(`${LISTS}/trades.json`, JSON.stringify(tradesOf(wallets, skip))); // for the page that reads a post
 
 // What each wallet did, and which lists it is on.
 const on = new Map<string, [claim: Claim, token: string][]>();
@@ -116,10 +117,10 @@ const people: Records['wallets'] = [...wallets].map(([wallet, ps]) => {
   });
   const mine = on.get(wallet) ?? [];
   const said = mine.filter(([, token]) => token === ALL).map(([claim]): Records['wallets'][number][3][number] => { const { fits, tokens } = post(wallet, claim); return [claim, fits, ...tokens.map((t) => at.get(t)!)]; });
-  return [wallet, trades, mine.map(([claim, token]) => (token === ALL ? [claim] : [claim, at.get(token)!])), said, same.has(wallet) ? 1 : 0];
+  return [wallet, trades, mine.map(([claim, token]) => (token === ALL ? [claim] : [claim, at.get(token)!])), said, same.has(wallet) ? 1 : young.has(wallet) ? 2 : 0];
 });
 writeFileSync(`${LISTS}/records.json`, JSON.stringify({ from, tokens, wallets: people } satisfies Records));
-console.log(`${SEASON.name}, cut at block ${to}: ${launches.size} launches, ${positions.length} real buys by ${wallets.size} wallets (${same.size} twins, ${code.size} contracts left out)`);
+console.log(`${SEASON.name}, cut at block ${to}: ${launches.size} launches, ${positions.length} real buys by ${wallets.size} wallets (${young.size} new wallets, ${same.size} copies and ${code.size} contracts left out)`);
 for (const [token, made] of Object.entries(lists)) console.log(token === ALL ? 'every launch' : launches.get(token)!.symbol, Object.entries(made).map(([c, [, n]]) => `${c} ${n}`).join(', '));
 
 // The numbers that the README and the whitepaper quote.

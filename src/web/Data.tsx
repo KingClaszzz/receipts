@@ -147,7 +147,7 @@ export default function Data() {
             </div>
             <div>
               <dt>Left out</dt>
-              <dd>Contracts, because they cannot sign. And {number(state.twins)} wallets that bought exactly the same launches as another wallet: that is most likely one person, and counting them would make the crowd look bigger than it is.</dd>
+              <dd>Contracts, because they cannot sign. {number(state.young)} new wallets, which had sent fewer than 10 transactions before their first buy: bots that make a launch look popular use hundreds of them. And {number(state.copies)} wallets that bought the same launches as one that started earlier, or much the same: five or more in common, and at least half of all that either bought. Of each such group only the first counts.</dd>
             </div>
             <div>
               <dt>Check us</dt>

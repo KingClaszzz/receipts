@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { toHex } from 'viem';
-import { ALL, byWallet, listFor, twins, type Claim } from '../src/core/claims.ts';
+import { ALL, byWallet, copies, listFor, type Claim } from '../src/core/claims.ts';
 import { posts } from '../src/core/posts.ts';
 import { AFTER, leftByEvents, readAt, replay, type Position } from '../src/core/record.ts';
 import type { Row } from '../src/core/sources.ts';
@@ -91,12 +91,15 @@ test('a list about one launch looks at that launch only', () => {
   assert.deepEqual(on('diamond', ps, 'a1'), []);
 });
 
-test('wallets with exactly the same launches are twins, and skipped wallets stay off', () => {
-  const buys = (name: string, tokens: string[]) => tokens.flatMap((token) => wallet(name, [[100, 100, 100]], { launch: { token, name: '', symbol: '', created: 0, creator: 'dev' } }));
-  const all = byWallet([...buys('a', ['x', 'y']), ...buys('b', ['y', 'x']), ...buys('c', ['x', 'y', 'z']), ...buys('d', ['x']), ...buys('e', ['x'])]);
-  const same = twins(all);
-  assert.deepEqual([...same].sort(), ['a', 'b']); // one launch in common is not enough to call it one person
-  assert.deepEqual(listFor(all, ALL, 'diamond', (w) => same.has(w)).sort(), ['c', 'd', 'e']);
+test('copies of a wallet count once, and the one that bought first stays', () => {
+  const buys = (name: string, tokens: string[], first = 1) => tokens.flatMap((token) => wallet(name, [[100, 100, 100]], { first, launch: { token, name: '', symbol: '', created: 0, creator: 'dev' } }));
+  const all = byWallet([...buys('a', ['x', 'y'], 5), ...buys('b', ['y', 'x'], 2), ...buys('c', ['x', 'y', 'z']), ...buys('d', ['x']), ...buys('e', ['x'])]);
+  const same = copies(all);
+  assert.deepEqual([...same], ['a']); // b bought first, so copying b later does not push b off; one launch in common is nothing
+  assert.deepEqual(listFor(all, ALL, 'diamond', (w) => same.has(w)).sort(), ['b', 'c', 'd', 'e']);
+  const t = (n: number, at = 0) => Array.from({ length: n }, (_, i) => `t${i + at}`);
+  const fleet = byWallet([...buys('f', t(6), 3), ...buys('g', [...t(6), 'u', 'v'], 1), ...buys('h', [...t(4), 'w', 'x', 'y'], 2), ...buys('k', [...t(5), ...t(6, 10)], 2)]);
+  assert.deepEqual([...copies(fleet)], ['f']); // f and g share six of eight; h shares only four; k shares five of eleven, less than half
 });
 
 test('a post fits every wallet with the same words, and only those', () => {
@@ -139,7 +142,7 @@ test('a post is read the way a stranger would read it', () => {
   assert.deepEqual(said('2x on $4, made $4 on it'), [['4', '2x']]); // $4 is a launch in the first place and money in the second
   assert.deepEqual(said('more than 2x on $DOG'), [['$DOG', 'more than 2x']]); // nobody launched it, and that has to show
   assert.deepEqual(said('good morning, my cat is up early at 100 meters'), []);
-  assert.deepEqual(read('Held 5 of 7 for an hour', called), { about: [], habit: { held: 5, of: 7 }, unread: [] });
+  assert.deepEqual(read('Held 5 of 7 for an hour', called), { about: [], habit: { held: 5, of: 7 }, unread: [], why: [] });
 });
 
 test('a post in Chinese is read the same way', () => {
@@ -191,7 +194,7 @@ test('numbers in Chinese, and launches that do not share a fact', () => {
   const said = (text: string) => read(text, called).about.map(({ named, facts }) => [named?.says, ...facts.map((f) => f.says)]);
   assert.deepEqual(['二十倍', '十五倍', '百倍'].map((n) => read(`$CAT ${n}`, called).about[0].facts[0].test({ wallet: 0, rank: 0, times: { 二: 20_000, 十: 15_000, 百: 100_000 }[n[0]]!, known: 0, held: 0 })), [true, true, true]);
   assert.equal(fit('$CAT 前十买的'), fit('first 10 on $CAT'));
-  assert.deepEqual(said('2x on CAT. Still in FROG'), [['CAT', '2x'], ['FROG']]);
+  assert.deepEqual(said('2x on CAT. Still in FROG'), [['CAT', '2x'], ['FROG', 'held for a day']]); // still in, so a day at least
   assert.deepEqual(said('2x on CAT and FROG'), [['CAT', '2x'], ['FROG', '2x']]);
 });
 
@@ -228,4 +231,42 @@ test('a post says which of its numbers and times were not counted', () => {
   const [{ facts }] = read('turned 0.1 BNB into 3 BNB on $CAT', known).about;
   assert.equal(facts[0].says, '30x');
   assert.deepEqual(unread('turned 0.1 BNB into 3 BNB on $CAT'), ['0.1 BNB into 3 BNB'], 'the result is counted, the amounts are not');
+});
+
+test('words we cannot count are named, and some say what they give away', () => {
+  const post = (text: string) => read(text, called), has = (text: string, ...words: string[]) => words.forEach((w) => assert.ok(post(text).unread.includes(w), `${text}: ${w}`));
+  has('$CAT dev here, not selling', 'dev', 'not selling');
+  assert.match(post('dev of $CAT here').why.join(), /one creator/);
+  has('biggest holder of $CAT', 'biggest holder');
+  has('I own three percent of the $CAT supply', 'three percent of the $CAT supply');
+  has('$CAT will 10x, loading up', 'will 10x', 'loading');
+  has('only coin I bought this month was $CAT', 'only coin');
+  has('sold the exact top of $CAT', 'sold the exact top');
+  has('kai.bnb is in $CAT', 'kai.bnb');
+  has('Made 2.31x on $CAT, cooked the rest', 'cooked', 'rest');
+  assert.deepEqual(post('Made 2.31x on $CAT and held it for a day').unread, []);
+  for (const text of ['GM frens, $CAT and $FROG both printed lol', '昨天买了三个BNB的$CAT']) assert.ok(!post(text).why.length, text);
+});
+
+test('what only looks like a fact is not counted as one', () => {
+  const facts = (text: string) => read(text, called).about.flatMap((a) => a.facts.map((f) => f.says));
+  assert.deepEqual(facts('$CAT #1 on trending'), []);
+  assert.deepEqual(facts('top 10 holder of $CAT'), []);
+  assert.deepEqual(facts('$CAT was my first buy on four.meme'), []);
+  assert.equal(fit('win rate 80% on fourmeme this month'), null);
+  assert.deepEqual(facts('$CAT will 10x from here'), []);
+  assert.deepEqual(facts('loading up on $CAT'), []);
+  assert.equal(fit('missed the 10x on $CAT, got 2.31x'), 2);
+  assert.equal(fit('$CAT and $FROG both printed'), fit('Up on CAT and FROG'));
+  assert.deepEqual(facts('still holding $CAT'), ['held for a day']);
+  assert.deepEqual(facts('held $CAT overnight'), ['held for an hour']);
+  assert.deepEqual(facts('我还拿着CAT'), ['拿了一天']);
+  assert.deepEqual(facts('CAT 一直没卖'), ['拿了一天']);
+});
+
+test('a post can be counted without the wallets that the lists leave out', () => {
+  const withBots = { ...month, bots: [0] }; // a, who made 2.31x on CAT
+  assert.equal(fits(read('2.31x on $CAT', called), withBots), 2);
+  assert.equal(fits(read('2.31x on $CAT', called), withBots, true), 1);
+  assert.equal(fits(read('Up on CAT and FROG', called), withBots, true), 1); // only a fits: then the writer is a, bot or not
 });

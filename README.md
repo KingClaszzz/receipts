@@ -12,6 +12,10 @@ Receipts turns a wallet's month on Four.meme into cards that anyone can check, w
 same record can open the first minutes of an OpenFour launch to wallets that hold what they buy, and the launch never
 learns who they are.
 
+Nobody signs up. The lists come from every Four.meme trade of December 2026 on BNB Smart Chain, so 3,304 wallets are
+on them before anyone opens the site, with bots left out, and a card for one of the six main lists hides its maker among
+199 to 1,156 of them.
+
 ![The landing page: a field for a wallet address, and a rack of graded cards for December 2026](docs/cards.png)
 
 An entry for the Four.meme track of the BNB Chain Privacy Hackathon. It is not affiliated with Four.meme or OpenFour.
@@ -46,14 +50,13 @@ piece. It prints.
 
 ### Where to look
 
-| Question | Where |
-| --- | --- |
-| What is private, from whom, and what is not | [What stays private](#what-stays-private-who-can-still-see-it-and-how-others-check-the-rules), [Threat model](#threat-model) |
-| How it fits OpenFour and BNB Chain | [The lane on OpenFour](#the-lane-on-openfour), and [a page for OpenFour's reviewers](docs/OPENFOUR.md) |
-| What answers each theme of the track | [The four themes](#the-four-themes-of-the-track) |
-| What is new | [Prior work, and what is new here](#prior-work-and-what-is-new-here) |
-| Does it work, and how do I check | [Tests and results](#tests-and-results), [Rebuild a list yourself](#rebuild-a-list-yourself) |
-| What is staged, missing or risky | [What is real and what is staged](#what-is-real-and-what-is-staged), [Limits](#limits), [Misuse](#misuse) |
+| Judged on | Weight | Where |
+| --- | --- | --- |
+| Privacy and threat model | 30% | [What stays private](#what-stays-private-who-can-still-see-it-and-how-others-check-the-rules), [Threat model](#threat-model), with a leak in our own site and bots in our own lists, [Limits](#limits), [Misuse](#misuse) |
+| Ecosystem fit | 25% | [The lane on OpenFour](#the-lane-on-openfour), [On BSC testnet](#on-bsc-testnet), [a page for OpenFour's reviewers](docs/OPENFOUR.md), [The four themes](#the-four-themes-of-the-track) |
+| Innovation | 20% | [Prior work, and what is new here](#prior-work-and-what-is-new-here) |
+| Execution, tests and security reasoning | 15% | [Tests and results](#tests-and-results), [Rebuild a list yourself](#rebuild-a-list-yourself), [What is real and what is staged](#what-is-real-and-what-is-staged) |
+| User experience | 10% | [Try it](#try-it). Nothing there needs a wallet |
 
 ## The four themes of the track
 
@@ -76,18 +79,22 @@ the 1,915 that at least doubled, it is 1,772 (92.5%).
 
 | In a post | Could be | On a card | Could be |
 | --- | --- | --- | --- |
-| "Held 5 of 7 for an hour" | 12 wallets | Steady hands | 288 wallets |
-| "Held CAT for a day" | 11 wallets | Diamond hands | 1,250 wallets |
-| "Held CAT until it graduated" | 76 wallets | Graduate | 1,909 wallets |
-| "Buyer #41 of CAT" | 1 wallet | Early bird | 1,655 wallets |
-| "Up on CAT, FROG and DOG" | 2 wallets | Hat trick | 1,282 wallets |
-| "2.31x on CAT" | 1 wallet | Doubler | 646 wallets |
+| "Held 5 of 7 for an hour" | 39 wallets | Steady hands | 199 wallets |
+| "Held CAT for a day" | 8 wallets | Diamond hands | 982 wallets |
+| "Held CAT until it graduated" | 50 wallets | Graduate | 1,032 wallets |
+| "Buyer #41 of CAT" | 1 wallet | Early bird | 1,126 wallets |
+| "Up on CAT, FROG and DOG" | 1 wallet | Hat trick | 1,156 wallets |
+| "2.31x on CAT" | 1 wallet | Doubler | 545 wallets |
 
 The words are examples. The number is for the wallet in the middle of each list, naming the launch that most others share.
+Bots are not counted on either side.
 
 [`/post`](https://receipts-lime-xi.vercel.app/post) does this for your own words before you send them. It picks out the launch, the result, the time held and
-the place in the queue, counts the wallets with such a trade, and shows what would point at more of them. It loads the
-whole month at once and counts in your tab, so the site never learns what you wrote.
+the place in the queue, counts the wallets with such a trade, and shows what would point at more of them. Any word it
+cannot read, it names, and then the number is the most the crowd can be. For some, such as being a launch's dev, a
+holder's rank or a win rate, it says what they give away. It loads the whole month at once and counts in your tab, so the
+site never learns what you wrote. It has the trades up to the cut of the lists, 26 December for now, so a trade from after
+that is not in it.
 
 **Groups** that only want real holders ask members to connect a wallet to a bot, and the bot learns which account owns
 what.
@@ -110,12 +117,14 @@ Then we judged wallets on the first 13 days and looked at what they bought after
 
 | Judged on the first 13 days | Later buys gone within ten minutes | Of those made in the first two minutes of a launch |
 | --- | --- | --- |
-| Took profit on three launches or more | 88.5% (424 wallets) | 95.1% |
+| Took profit on three launches or more | 86.6% (395 wallets) | 93.4% |
 | Everyone | 70.4% (10,673 wallets) | 84.7% |
-| Steady hands: held most of their launches for an hour | 19.3% (94 wallets) | 54.6% |
+| Steady hands: held most of their launches for an hour | 29.6% (34 wallets) | 36.2% |
 
 Past winners are the first to sell to you. Past holders are the ones who stay. So a card can show a win, but only
-patience opens the lane. `npm run lists` prints every number in this section.
+patience opens the lane. The steady group is small, 34 wallets with 226 later buys, so read it as a direction and not as a
+rate. Until 29 December this row counted 94 wallets and said 19.3%, before we left out bots (see
+[Threat model](#threat-model)). `npm run lists` prints every number in this section.
 
 ## What stays private, who can still see it, and how others check the rules
 
@@ -150,16 +159,19 @@ did before this tool existed.
 
 | Card | True for wallets that | Wallets |
 | --- | --- | --- |
-| Steady hands | bought three launches or more and still held most of them an hour later | 288 |
-| Diamond hands | held a launch for a full day | 1,250 |
-| Graduate | still held a launch when it graduated | 1,909 |
-| Early bird | were among the first 100 to buy a launch that graduated | 1,655 |
-| Hat trick | took profit on three launches or more | 1,282 |
-| Doubler | at least doubled their money on a launch | 646 |
+| Steady hands | bought three launches or more and still held most of them an hour later | 199 |
+| Diamond hands | held a launch for a full day | 982 |
+| Graduate | still held a launch when it graduated | 1,032 |
+| Early bird | were among the first 100 to buy a launch that graduated | 1,126 |
+| Hat trick | took profit on three launches or more | 1,156 |
+| Doubler | at least doubled their money on a launch | 545 |
 
-41 graduated launches also have cards of their own, for example for the 231 wallets that still held CCB when it
-graduated. No list is made for fewer than 10 wallets. Contracts are left out, because they cannot sign, and so are 2,330
-wallets that bought exactly the same launches as another one, because they would make the crowd look bigger than it is.
+30 graduated launches also have cards of their own, for example for the 81 wallets that still held 4GACHA when it
+graduated. No list is made for fewer than 10 wallets. Three kinds of wallet are left out, because they would make the
+crowd look bigger than it is. Contracts, because they cannot sign. 3,288 new wallets, which had sent fewer than 10
+transactions before their first buy of the month: bots that make a launch look popular use hundreds of them. And 1,786
+wallets that bought the same launches as one that started earlier, or much the same: five or more in common, and at least
+half of all that either bought. That is one person or one bot, so of each such group only the first counts.
 
 **Cards, for people.** The wallet signs one line of text that names the list and the card. A
 [Noir](circuit/src/main.nr) circuit (UltraHonk, 62,696 gates) checks the signature, derives the address from the public
@@ -272,7 +284,7 @@ FORK_JSON=<kit>/developer/fork-deploy/out/fork-deployment.json npm run test:open
 ```
 
 A second test needs no kit. It copies BNB Smart Chain to your machine and puts the lane into the Core that OpenFour runs
-there today. All 288 wallets with steady hands take a pass, new wallets buy, and bots try to. On the real chain only
+there today. All 199 wallets with steady hands take a pass, new wallets buy, and bots try to. On the real chain only
 OpenFour can register a module, so the copy acts as the owner of its Registry. Nothing is sent to the real chain.
 
 ```
@@ -324,13 +336,13 @@ npm run audit -- <root>     # prints both roots, and any wallet that was added o
 
 | What | Command | Result |
 | --- | --- | --- |
-| Rules, tree, reading a post, proofs, cheating with cards, passes | `npm test` | 41 of 41 |
+| Rules, tree, reading a post, proofs, cheating with cards, passes | `npm test` | 44 of 44 |
 | The lane against OpenFour's real contracts, on a local fork of BSC testnet | `npm run test:openfour` | 6 of 6 |
-| The lane inside OpenFour's mainnet Core and Registry, on a local copy of BNB Smart Chain | `npm run test:mainnet` | 2 of 2. All 288 wallets on the list took a pass, 10 new wallets bought with one, 40 other tries were refused |
+| The lane inside OpenFour's mainnet Core and Registry, on a local copy of BNB Smart Chain | `npm run test:mainnet` | 2 of 2. All 199 wallets on the list took a pass, 10 new wallets bought with one, 40 other tries were refused |
 | Getting past the lane in OpenFour's live mainnet Core, as read-only calls: no proof, random bytes, a copied proof, a bent proof, another launch, a made-up crowd, a used pass, too much | `npm run attack` | All 120 tries of a bot were refused, and all 20 regulars got in |
 | The lane on BSC testnet, in three launches with real transactions | `npm run rounds` | 90 buys with a private pass from 90 new wallets went through. 105 other tries were refused: no pass, a copied proof, one for another launch, too much, a used pass. The traders and the bot are ours |
 | Published records against the chain | `npm run audit` | 25 of 25 random buys match |
-| Steady hands, rebuilt from the stored events | `npm run audit -- <root>` | The same 288 wallets and the same root |
+| Steady hands, rebuilt from the stored events | `npm run audit -- <root>` | The same 199 wallets and the same root |
 
 `npm test` and the build run on GitHub Actions for every push, and the audit is scheduled there once a day.
 
@@ -347,6 +359,9 @@ npm run audit -- <root>     # prints both roots, and any wallet that was added o
 | Use a pass twice, or on two wallets | One pass gives one number for each launch, whoever uses it, and the lane remembers it |
 | Copy a waiting request for a pass | The copier has used up their own pass. The secret behind the copied one is still yours, and it works |
 | Fill the lane with new wallets | A new wallet is not on the list. The list was fixed before the launch |
+| Farm the list of next month | This works, and it is cheap. A wallet gets on a list by what it did, so ten small transfers and then three small buys held for an hour earn a pass for the next month. A buy has to be 0.1% of the supply, which costs from about 0.007 BNB early in a launch, and most of it comes back on selling. Our rules leave out the bots that are already there, not somebody who sets out to farm. One pass buys once, up to a limit, so a farmer takes many small shares |
+| Hold most of the passes, to learn who the rest are | Whoever holds many passes knows that the other buys came from the rest. The crowd of an honest buyer is the passes that are not theirs. Copies count once, so a fleet of look-alike wallets gets one pass |
+| Push somebody off a list by copying their buys | Copies count once, and the wallet that bought first stays. Somebody who starts earlier and then buys everything you bought can still take your place for that month |
 | Open a lane for friends, with passes of their own | The preset accepts one `Passes` contract and a longest lane, both fixed when it is deployed: an hour is what we suggest for mainnet, and our testnet copy has 150 days for the practice launch. A creator can still name a list of their own wallets. The list is stored in the launch, and our pages show only launches with a list we publish |
 | Take a pass with a wallet that never signs the same way twice | The page asks for the signature twice before it takes the pass, and stops if they differ |
 | Name a launch like a known one | The check page shows the launch's full address and says to compare it |
@@ -355,6 +370,9 @@ What this does not protect you from:
 
 - **People who already know your wallet.** The lists are public. Whoever has your address can see which lists it is on.
 - **Small crowds.** The size of the crowd is the biggest thing on every card. The smallest lists have 10 wallets.
+- **Bots we do not catch.** The lists leave out new wallets and wallets that buy much like an earlier one. Somebody with
+  several old wallets that buy different launches still counts several times, and then the crowd is smaller than the
+  number on the card.
 - **Two cards under one name.** They narrow the crowd to the wallets on both lists. The page works that number out before
   you sign and refuses below 10. It only knows about cards made in the same browser.
 - **Timing and money trails.** A pass has to rest for an hour, so a pass taken at 12:00 cannot be matched with a buy at
@@ -376,6 +394,16 @@ there is one file for everybody, a little over 1 MB compressed. The browser find
 a card from it. `node scripts/leak.ts` prints these numbers. A proof can only be made if that list has the published root,
 and [a test](test/claims.test.ts) checks every list we publish.
 
+**Bots in our own lists.** On 29 December we checked who was really on the lists. Of the 231 wallets that still held one
+of the two launches called CCB when it graduated, 228 had sent fewer than 10 transactions before they bought it, and 200
+had sent none: most likely one bot that makes a launch look popular. 70 of the 288 wallets with steady hands had bought
+more than 40 launches each, mostly the same ones, from wallets with 359 to 32,454 earlier transactions. The lists now
+leave out new wallets and count look-alike wallets once, as described under [How it works](#how-it-works). That took the
+wallets on our lists from 4,563 to 3,304 and steady hands from 288 to 199, and it left that CCB under the floor of 10,
+so it has no list now. One wallet of the fleet of 70 is still a steady hand, as the first of its group. The numbers come
+from `eth_getTransactionCount` on an archive node, so anyone can check them. Lists that were published before stay where
+they are, because cards were made with them.
+
 **Why a pass has a public step and a card does not.** A normal wallet signature contains a random number, so one wallet
 can sign the same text in many ways ([there is a test for it](test/passes.test.ts)). Nothing in it can serve as a "used"
 mark that is both unique and private. A card therefore cannot promise "one per wallet", and says so. The lane needs that
@@ -384,28 +412,37 @@ promise, so the wallet registers a secret once, in public, and only the link bet
 ## Limits
 
 - `/post` reads launches, results, times held and places in the queue, in English and Chinese. It does not count amounts
-  of money, dates or addresses. When it sees one it names it, and says that the real crowd is smaller. It reads fixed
-  patterns, so it can miss a detail that is put in another way. It cannot see pictures.
+  of money, dates, addresses or words it does not know. It names each of them, and says that the real crowd is smaller.
+  It reads fixed patterns, so it can miss a detail that is put in another way, and it cannot see pictures. It has the
+  trades up to the cut of the lists, so a trade from after that is not in it.
 - A card shows which side of a line a wallet was on. It shows no amounts, and a small trade that doubled is a double.
-- It proves control of a wallet, not a person. Somebody with two wallets can make two cards. We drop wallets that bought
-  exactly the same launches, and a careful person gets past that.
+- It proves control of a wallet, not a person. Somebody with two wallets can make two cards. We leave out new wallets and
+  wallets that buy much like an earlier one, and somebody with old wallets that buy different launches gets past that.
 - One wallet can make cards under several names. Do not use cards where one wallet must mean one seat.
 - "Held" means at least 95% of the tokens were still in the wallet at the reading. Moving them to another wallet counts as
   letting go. A buy counts from 0.1% of the usual supply, on launches made by somebody else.
 - Profit counts sales in the wallet's own name on the curve. Sales through a bot's contract name the bot and are not
   counted, so some winners are missing. Trades after graduation are not read.
 - Contract wallets cannot sign for a card.
-- A lane needs its crowd first. At least 10 of the 288 wallets have to take a pass an hour before a launch, and nobody has
+- A lane needs its crowd first. At least 10 of the 199 wallets have to take a pass an hour before a launch, and nobody has
   done that on mainnet. One pass serves every launch that uses the list, so the crowd grows with each of them, but the
   list of a new month starts from zero.
 - The contracts have not been audited, and the lane has not been used on mainnet.
-- The setup points and keys behind both proof systems come from the public ceremonies of Aztec and Semaphore. If all
-  their participants worked together, proofs could be forged.
+- Both proof systems use the curve BN254, with setup points from the public ceremonies of Aztec and Semaphore. Proofs
+  could be forged if all participants of a ceremony worked together, or if the curve is broken. On 6 December 2026 the
+  Ethereum Foundation [wrote](https://blog.ethereum.org/2026/12/06/bn254-security-warning) that BN254 should now be
+  treated as insecure. No attack has been published. A forger could make a card for a list they are not on, or buy in
+  the lane without a pass. They still could not tell which wallet made a card or which pass bought: the
+  [Mopro team](https://zkmopro.org/blog/bn254-post-quantum-migration/) notes that the private inputs stay hidden. Today
+  a card holds no money and the lane runs on testnet. On mainnet a forger could buy as often as they like during the
+  lane's hour, so the lane would protect nobody, like a launch without one.
 
 ## Misuse
 
 - **Selling a token with a card.** "I doubled on this" can be used to pump. A card is about one past month, says nothing
   about what the holder owns now, and the site says that it is not advice.
+- **One good trade passed off as a good trader.** A card shows one side of a record. 257 of the 545 wallets on the
+  Doubler list, and 531 of the 1,156 with a hat trick, lost money on more than half of the trades they sold from.
 - **Vouching for somebody else.** The name on a card is whatever the maker typed. Read it as "a wallet on this list
   vouched for this name".
 - **Finding targets.** The lists make it easier to see who did well. Block explorers already show that. We publish no
@@ -450,13 +487,15 @@ buy. What differs is who gets in, and who decides that:
 | **Receipts** | Wallets that held what they bought on Four.meme last month | A public rule over public trades. Anyone can rebuild the list |
 
 So nobody signs up, no admin admits anyone, and a wallet qualifies for what it did before the tool existed. We compared
-the descriptions of the 52 projects listed for this track on HackQuest on 27 December 2026 and found no other that starts
-from past Four.meme trades. Most of them seal the bids of a launch, which is a different problem. Entries in other tracks
+the descriptions of the 52 projects listed for this track on HackQuest on 27 December 2026, and of the 57 listed on 29
+December, and found no other that starts from past Four.meme trades. Most of them seal the bids of a launch, which is a
+different problem. The closest idea is [Encore](https://github.com/sontrh/encore), on GitHub since 28 December: a maker
+whose coin lived enters a book on chain, and can later vouch for a new coin from a new wallet. It starts from past coins
+and is for makers. Receipts starts from past trades, is for traders, and nobody enters anything. Entries in other tracks
 check an address or a payment for leaks. We found none that reads what a trader is about to say.
 
 Also ours: the cards themselves, which need no transaction and work outside a launch, the reader behind `/post`, and two
-measurements. One counts how
-many wallets a trader's post points at ([`src/core/posts.ts`](src/core/posts.ts)). The other shows that steady hands and
+measurements. One counts how many wallets a trader's post points at ([`src/core/posts.ts`](src/core/posts.ts)). The other shows that steady hands and
 not winners should open a lane ([`scripts/study.ts`](scripts/study.ts)).
 
 ## Next
@@ -465,6 +504,9 @@ not winners should open a lane ([`scripts/study.ts`](scripts/study.ts)).
 2. Passes on mainnet, and one lane on a real OpenFour launch with a creator who wants it.
 3. An outside review of `Passes` and the lane, and then an application for the preset on OpenFour's mainnet Registry.
 4. Passes for groups. The same contract can give one seat for each wallet in a chat, with the group in place of the launch.
+5. Cards on the wallets' own curve, secp256k1, with no setup and nothing from BN254. The public key of a listed wallet can
+   be read from the buys it sent, so nobody has to register one.
+6. Trades collected every day, so that `/post` knows the trades of today. Now it has those up to the cut of the lists.
 
 ## Run it
 

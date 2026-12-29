@@ -34,8 +34,11 @@ export function Landing() {
             <div className="hero-text">
               <p className="lead">Receipts turns a wallet’s Four.meme record into cards anyone can verify. Prove you held, came early or doubled your money, and keep the address to yourself.</p>
               <Lookup id="hero-wallet" />
-              <p>
-                About to post a win? <Go to="/post">See how many wallets it points at</Go>
+              <p className="hero-post">
+                <span>About to post a win?</span>
+                <Go to="/post" className="btn btn--plain">
+                  Count who it points at
+                </Go>
               </p>
               {state === 'failed' ? <p className="bad">The December numbers could not be loaded. Reload the page to try again.</p> : null}
             </div>

@@ -2,16 +2,7 @@
 // cannot answer that: many people sell through a trading bot's contract, and the event then names the contract. So this
 // asks a node that keeps old balances. Results go to data/holding.ndjson, and a second run asks only what is missing.
 import { HOLDS, leftByEvents, readAt, sum } from '../src/core/record.ts';
-import { append, coverage, HOLDING, record } from './store.ts';
-
-// Public nodes that keep old balances, and how much each takes: questions in one request, requests at once, and the
-// shortest time one request may take. Sentio allows 1,200 questions a minute.
-const NODES = process.env.ARCHIVE_RPC
-  ? [{ url: process.env.ARCHIVE_RPC, batch: 20, lanes: 2, gap: 100 }]
-  : [
-      { url: 'https://bsc-mainnet.public.blastapi.io', batch: 20, lanes: 2, gap: 250 },
-      { url: 'https://bsc.rpc.sentio.xyz', batch: 5, lanes: 1, gap: 330 },
-    ];
+import { append, ARCHIVE as NODES, coverage, HOLDING, record } from './store.ts';
 
 type Ask = { token: string; wallet: string; step: number; block: number; want: bigint };
 /** The share of its tokens a wallet still had, in percent, or -1 if the token does not answer. */

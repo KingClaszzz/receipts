@@ -1,11 +1,60 @@
 // Reads what the collector stored. Shared by the list builder, the audit and the balance reader.
 import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
-import { AT_GRADUATION, HOLDS, leftByEvents, readAt, replay } from '../src/core/record.ts';
+import { copies, SENT } from '../src/core/claims.ts';
+import { AT_GRADUATION, HOLDS, leftByEvents, readAt, replay, type Position } from '../src/core/record.ts';
 import type { Row } from '../src/core/sources.ts';
 
 export const DATA = process.env.DATA_DIR ?? 'data';
 export const LISTS = process.env.LISTS_DIR ?? 'public/lists';
 export const HOLDING = `${DATA}/holding.ndjson`;
+
+// Public nodes that keep old state, and how much each takes: questions in one request, requests at once, and the shortest
+// time one request may take. Sentio allows 1,200 questions a minute.
+export const ARCHIVE = process.env.ARCHIVE_RPC
+  ? [{ url: process.env.ARCHIVE_RPC, batch: 20, lanes: 2, gap: 100 }]
+  : [
+      { url: 'https://bsc-mainnet.public.blastapi.io', batch: 20, lanes: 2, gap: 250 },
+      { url: 'https://bsc.rpc.sentio.xyz', batch: 5, lanes: 1, gap: 330 },
+    ];
+
+/**
+ * Wallets that had sent fewer than SENT transactions before their first buy of the season. The answers go to
+ * data/sent.ndjson, so a second run asks only about wallets it has not seen.
+ */
+export async function fresh(wallets: Map<string, Position[]>): Promise<Set<string>> {
+  const file = `${DATA}/sent.ndjson`;
+  const known = new Map(lines<[string, number, number]>(file).map(([wallet, block, sent]) => [`${wallet} ${block}`, sent]));
+  const asks = [...wallets].map(([wallet, ps]) => ({ wallet, block: Math.min(...ps.map((p) => p.first)) - 1 }));
+  let todo = asks.filter((a) => !known.has(`${a.wallet} ${a.block}`));
+  if (todo.length) console.log(`transactions sent before the first buy: ${todo.length} wallets to ask about`);
+  for (let round = 0; todo.length; round++) {
+    if (round === 6) throw new Error(`No node answered for ${todo.length} wallets. Run this again.`);
+    if (round) await new Promise((r) => setTimeout(r, round * 2000));
+    const queue = [...todo];
+    await Promise.all(
+      ARCHIVE.flatMap((n) => Array.from({ length: n.lanes }, () => n)).map(async ({ url, batch, gap }) => {
+        for (let part; (part = queue.splice(0, batch)).length; ) {
+          const pause = new Promise((r) => setTimeout(r, gap));
+          const body = part.map((a, id) => ({ jsonrpc: '2.0', id, method: 'eth_getTransactionCount', params: [a.wallet, '0x' + a.block.toString(16)] }));
+          const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000) }).then((r) => r.json(), () => null).catch(() => null);
+          const rows = (Array.isArray(res) ? (res as { id: number; result?: string }[]) : []).filter((r) => /^0x[0-9a-f]+$/i.test(r.result ?? '') && part[r.id]).map(({ id, result }): [string, number, number] => [part[id].wallet, part[id].block, Number(result)]);
+          append(file, rows);
+          for (const [wallet, block, sent] of rows) known.set(`${wallet} ${block}`, sent);
+          await pause;
+        }
+      }),
+    );
+    todo = todo.filter((a) => !known.has(`${a.wallet} ${a.block}`));
+  }
+  return new Set(asks.filter((a) => known.get(`${a.wallet} ${a.block}`)! < SENT).map((a) => a.wallet));
+}
+
+/** Who stays off every list besides contracts: new wallets, and copies of an earlier wallet among the rest. */
+export async function leftOut(wallets: Map<string, Position[]>) {
+  const young = await fresh(wallets);
+  const same = copies(new Map([...wallets].filter(([w]) => !young.has(w))));
+  return { young, same, skip: (w: string) => young.has(w) || same.has(w) };
+}
 
 /** Which of these addresses are contracts. A contract has no key, so it could never make a card. */
 export async function contracts(addresses: string[]): Promise<Set<string>> {

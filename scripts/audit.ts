@@ -7,11 +7,11 @@
 // Exits 1 if anything differs.
 import { readFileSync } from 'node:fs';
 import { pad, toEventSelector, toHex, type Hex } from 'viem';
-import { byWallet, listFor, twins, type Claim } from '../src/core/claims.ts';
+import { byWallet, listFor, type Claim } from '../src/core/claims.ts';
 import { AFTER, HOLDS } from '../src/core/record.ts';
 import { order, tree } from '../src/core/tree.ts';
 import type { Records } from '../src/web/data.ts';
-import { contracts, coverage, LISTS, record } from './store.ts';
+import { contracts, coverage, leftOut, LISTS, record } from './store.ts';
 
 const read = async (file: string) => (process.env.SITE ? (await fetch(`${process.env.SITE}/lists/${file}`)).json() : JSON.parse(readFileSync(`${LISTS}/${file}`, 'utf8')));
 
@@ -21,8 +21,7 @@ async function full(root: string) {
   const { positions, missing } = record(list.from, list.to);
   if (missing) throw new Error(`${missing} balances are missing. Run: npm run holding`);
   const wallets = byWallet(positions);
-  const same = twins(wallets);
-  const found = listFor(wallets, list.token, list.claim as Claim, (w) => same.has(w));
+  const found = listFor(wallets, list.token, list.claim as Claim, (await leftOut(wallets)).skip);
   const code = await contracts(found);
   const mine = order(found.filter((w) => !code.has(w))), theirs = order(list.wallets);
   const rootOf = (members: string[]) => toHex(tree(members, list).root, { size: 32 });

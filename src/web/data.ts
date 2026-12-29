@@ -30,8 +30,10 @@ export type Index = {
   /** Trades with a profit, and how many of them are the only one of their launch with that result to two decimals. For each
    * card: how many wallets fit the same fact in a post, for the wallet in the middle. */
   posts: { wins: number; alone: number; big: { wins: number; alone: number }; cards: Partial<Record<Claim, { middle: number; alone: number }>> };
-  /** Wallets left out because they bought exactly the same launches as another one. */
-  twins: number;
+  /** Wallets left out because they bought the same launches as an earlier one, or much the same. */
+  copies: number;
+  /** Wallets left out because they had sent fewer than 10 transactions before their first buy. */
+  young: number;
   all: Lists;
   practice: Lists;
   pass: { list: string; size: number } | null;
@@ -81,10 +83,10 @@ async function loadList(root: string): Promise<List | null> {
 /** One launch in a wallet's record. `kept` is the percent it still had after ten minutes, an hour, a day, and when the launch graduated. */
 export type Trade = { symbol: string; name: string; token?: string; graduated: boolean; first?: number; rank: number; times: number; kept: (number | null)[] };
 export type OnList = { claim: Claim; token: string; symbol?: string };
-export type WalletRecord = { address: string; practice?: true; twin?: true; trades: Trade[]; on: OnList[]; said: Said[] };
+export type WalletRecord = { address: string; practice?: true; left?: 'copy' | 'new'; trades: Trade[]; on: OnList[]; said: Said[] };
 
 /** Every wallet of the month in one file: its address, eight numbers for each trade, the lists it is on, what a post would give away. */
-export type Records = { from: number; tokens: [token: string, symbol: string, name: string, graduated: 0 | 1][]; wallets: [address: string, trades: (number | null)[], on: [Claim, number?][], said: [Claim, fits: number, ...tokens: number[]][], twin: 0 | 1][] };
+export type Records = { from: number; tokens: [token: string, symbol: string, name: string, graduated: 0 | 1][]; wallets: [address: string, trades: (number | null)[], on: [Claim, number?][], said: [Claim, fits: number, ...tokens: number[]][], left: 0 | 1 | 2][] };
 let records: Promise<Records> | undefined;
 /**
  * Everybody loads the same file, and nothing after it until a card is stored. Which file a visitor asks for would say
@@ -97,7 +99,7 @@ export async function getRecord(address: string): Promise<WalletRecord> {
   const at = address.toLowerCase();
   const { from, tokens, wallets } = await getRecords();
   if (at === PRACTICE.address.toLowerCase()) return practiceRecord;
-  const [, rows, on, said, twin] = wallets.find(([wallet]) => wallet === at) ?? [at, [], [], [], 0];
+  const [, rows, on, said, left] = wallets.find(([wallet]) => wallet === at) ?? [at, [], [], [], 0];
   const trades: Trade[] = [];
   for (let i = 0; i < rows.length; i += 8) {
     const [t, first, rank, times, ...kept] = rows.slice(i, i + 8) as [number, number, number, number, ...(number | null)[]];
@@ -105,7 +107,7 @@ export async function getRecord(address: string): Promise<WalletRecord> {
   }
   return {
     address: at,
-    twin: twin ? true : undefined,
+    left: left === 1 ? 'copy' : left === 2 ? 'new' : undefined,
     trades,
     said: said.map(([claim, fits, ...ts]) => ({ claim, fits, about: ts.map((t) => trades.find((trade) => trade.token === tokens[t][0])!) })),
     on: on.map(([claim, t]) => (t === undefined ? { claim, token: ALL } : { claim, token: tokens[t][0], symbol: tokens[t][1] })),
@@ -140,13 +142,14 @@ const practiceRecord: WalletRecord = {
   ],
 };
 
-/** What a group asks its members for travels in the link and is stored nowhere. */
+/** What a group asks its members for travels in the link, after the #, so it never reaches the server, and is stored nowhere. */
 export type { Request };
 /** Longest group name, in bytes, so that a member's name still fits next to it on the label. */
 export const GROUP_MAX = 26;
-export const askLink = ({ claim, token, group }: Request) => `${location.origin}/cards?${new URLSearchParams({ card: claim, ...(token === ALL ? {} : { launch: token }), for: group })}`;
-export function readRequest(search: string): Request | null {
-  const q = new URLSearchParams(search);
+export const askLink = ({ claim, token, group }: Request) => `${location.origin}/cards#${new URLSearchParams({ card: claim, ...(token === ALL ? {} : { launch: token }), for: group })}`;
+/** Reads a request from the part after the #, or from the query of a link made before 29 December 2026. */
+export function readRequest(hash: string, search = ''): Request | null {
+  const q = new URLSearchParams(hash.replace(/^#/, '') || search);
   const claim = q.get('card') ?? '', token = q.get('launch')?.toLowerCase() ?? ALL, group = cut(q.get('for') ?? '', GROUP_MAX).trim();
   return claim in CLAIMS && (token === ALL || /^0x[0-9a-f]{40}$/.test(token)) && group ? { claim: claim as Claim, token, group } : null;
 }

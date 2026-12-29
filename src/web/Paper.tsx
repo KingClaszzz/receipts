@@ -205,7 +205,7 @@ export default function Paper() {
               How many wallets fit a fact when it is posted, and when it is on a card. For each list we took every wallet on it, let it name the launch that most others share, and show the wallet in the middle. The words are examples. The place in the queue belongs to one wallet by definition.
             </p>
             <p>
-              The page <Go to="/post">Before you post</Go> does this for anybody’s own words. It picks out the launch, the result, the time held and the place in the queue, counts the wallets with such a trade, and shows which words or which card would point at more of them. It loads the whole month at once and counts in the reader’s tab, so the site never learns what was written. It reads English and Chinese, because 43% of the month’s real buys were on launches with a Chinese name. It does not count amounts of money, dates or addresses. When it sees one, it names it and says that the real crowd is smaller. It reads fixed patterns, so it can miss a detail that is put in another way.
+              The page <Go to="/post">Before you post</Go> does this for anybody’s own words. It picks out the launch, the result, the time held and the place in the queue, counts the wallets with such a trade, and shows which words or which card would point at more of them. It loads the whole month at once and counts in the reader’s tab, so the site never learns what was written. It reads English and Chinese, because 43% of the month’s real buys were on launches with a Chinese name. It does not count amounts of money, dates, addresses or words it does not know. It names each of them and gives the number as the most the crowd can be. For some, such as being a launch’s dev, a holder’s rank or a win rate, it says what they give away. Wallets that the lists leave out as bots are not counted in the crowd, unless only such wallets fit: then the writer is one of them. It has {season.closed ? `every trade of ${season.name}` : `the trades up to ${day(season.time)}`}, so a trade from after that is not in it. It reads fixed patterns, so it can miss a detail that is put in another way.
             </p>
             <p>
               Launch creators have the opposite problem. They want to know who is buying, and an open sale tells them nothing. We read the balance behind each of the {number(index.buys)} real buys at three moments:
@@ -257,7 +257,7 @@ export default function Paper() {
               <div>
                 <dt>Left out</dt>
                 <dd>
-                  Contracts, because they cannot sign. And {number(index.twins)} wallets that bought exactly the same launches as another one. They are most likely one person, and counting them all would make the crowd look bigger than it is.
+                  Contracts, because they cannot sign. {number(index.young)} new wallets, which had sent fewer than 10 transactions before their first buy: bots that make a launch look popular use hundreds of them. And {number(index.copies)} wallets that bought the same launches as one that started earlier, or much the same: five or more in common, and at least half of all that either bought. They are most likely one person or one bot, so of each such group only the first counts.
                 </dd>
               </div>
             </dl>
@@ -438,6 +438,9 @@ export default function Paper() {
                 ['Use a pass twice, or from two wallets', 'One pass gives one number for each launch, and the lane remembers it.'],
                 ['Copy a waiting request for a pass', 'The copier has used up their own pass. The secret behind the copied one is still yours, and it works.'],
                 ['Fill the lane with new wallets', 'A new wallet is not on the list, and the list was fixed before the launch.'],
+                ['Farm the list of next month', 'A wallet gets on a list by what it did, so a month can be farmed: ten small transfers first, then three small buys held for an hour. A buy has to be 0.1% of the supply, which costs from about 0.007 BNB early in a launch, and most of it comes back on selling. Our rules leave out the bots that are already there, not somebody who sets out to farm. One pass buys once, up to a limit, so a farmer takes many small shares.'],
+                ['Hold most of the passes, to learn who the rest are', 'Whoever holds many passes knows that the other buys came from the rest. The crowd of an honest buyer is the passes that are not theirs. Copies count once, so a fleet of look-alike wallets gets one pass.'],
+                ['Copy somebody’s buys, to push them off a list', 'Copies count once, and the wallet that bought first stays. Somebody who starts earlier and then buys everything you bought can still take your place for that month.'],
                 ['Open a lane for friends', 'The preset accepts one Passes contract and a longest lane, both fixed when it is deployed. We suggest an hour for mainnet, and our testnet copy has 150 days for the practice launch. A creator can still name a list of their own wallets. It is stored in the launch, and our pages show only launches with a list we publish.'],
                 ['Name a launch like a known one', 'The check page shows the full address of the launch and says to compare it.'],
               ]}
@@ -451,11 +454,11 @@ export default function Paper() {
               rows={[
                 ['Rules, tree, reading a post, proofs, cheating with cards, passes', '41 of 41 pass', 'npm test'],
                 ['The lane against OpenFour’s contracts, on a local fork of BSC testnet', '6 of 6 pass', 'npm run test:openfour'],
-                ['The lane inside OpenFour’s mainnet Core, on a local copy of BNB Smart Chain', 'All 288 listed wallets took a pass, 10 new wallets bought with one, 40 other tries were refused', 'npm run test:mainnet'],
+                ['The lane inside OpenFour’s mainnet Core, on a local copy of BNB Smart Chain', 'All 199 listed wallets took a pass, 10 new wallets bought with one, 40 other tries were refused', 'npm run test:mainnet'],
                 ['Getting past the lane in the live Core, in eight ways', 'All 120 tries refused, all 20 regulars let in', 'npm run attack'],
                 ['The lane on BSC testnet, in three launches with real transactions. The traders and the bot are ours', '90 buys with a private pass from 90 new wallets went through, 105 other tries were refused', 'npm run rounds'],
                 ['Published records against the chain', '25 of 25 random buys match', 'npm run audit'],
-                ['The Steady hands list, rebuilt from the stored events', 'The same 288 wallets and the same root', 'npm run audit -- <root>'],
+                ['The Steady hands list, rebuilt from the stored events', 'The same 199 wallets and the same root', 'npm run audit -- <root>'],
               ]}
             />
             <p>
@@ -471,12 +474,14 @@ export default function Paper() {
             <ul className="steps">
               <li>Nobody outside has audited the contracts or the circuit. The lane runs on BSC testnet and not on mainnet, and nobody but us has opened a launch with it that we know of.{season.closed ? '' : ` The lists end on ${day(season.time)}, because the month was not over.`}</li>
               <li>A card shows which side of a line a wallet was on. It shows no amounts, and a small trade that doubled is a double.</li>
-              <li>It proves control of a wallet, not a person. Somebody with two wallets can make two cards. We drop wallets that bought exactly the same launches, and a careful person gets past that.</li>
+              <li>It proves control of a wallet, not a person. Somebody with two wallets can make two cards. We leave out new wallets and wallets that buy much like an earlier one. Somebody with old wallets that buy different launches still gets past that.</li>
               <li>It is about a past month. It does not say what the wallet holds today.</li>
               <li>Trades after graduation are not read. Contract wallets cannot sign for a card.</li>
               <li>A lane needs its crowd first. At least 10 listed wallets have to take a pass an hour before a launch, and nobody has done that on mainnet. One pass serves every launch that uses the list, but the list of a new month starts from zero.</li>
               <li>Passes can be lent or sold. One purchase for each launch, up to a limit, keeps the damage small.</li>
-              <li>Both proof systems rest on public setup ceremonies, by Aztec and by Semaphore. If all participants had worked together, proofs could be forged.</li>
+              <li>
+                Both proof systems use the curve BN254, with setup points from public ceremonies by Aztec and by Semaphore. Proofs could be forged if all participants of a ceremony worked together, or if the curve is broken. On 6 December 2026 the Ethereum Foundation <a href="https://blog.ethereum.org/2026/12/06/bn254-security-warning">wrote</a> that BN254 should now be treated as insecure. No attack has been published. A forger could make a card for a list they are not on, or buy in the lane without a pass. They still could not tell which wallet made a card or which pass bought: the <a href="https://zkmopro.org/blog/bn254-post-quantum-migration/">Mopro team</a> notes that the private inputs stay hidden. Today a card holds no money and the lane runs on testnet. On mainnet a forger could buy as often as they like during the lane’s hour, so the lane would protect nobody, like a launch without one.
+              </li>
             </ul>
             <h3>How it could be misused</h3>
             <p>
@@ -501,7 +506,7 @@ export default function Paper() {
               ]}
             />
             <p>
-              So nobody signs up, no admin admits anyone, and a wallet qualifies for what it did before the tool existed. We compared the descriptions of the 52 projects listed for this track on HackQuest on 27 December 2026 and found no other that starts from past Four.meme trades. Entries in other tracks check an address or a payment for leaks. We found none that reads what a trader is about to say. The cards are ours as well, and so are the two measurements in this paper: how many wallets a post points at, and that holders and not winners are the ones who stay.
+              So nobody signs up, no admin admits anyone, and a wallet qualifies for what it did before the tool existed. We compared the descriptions of the 52 projects listed for this track on HackQuest on 27 December 2026, and of the 57 listed on 29 December, and found no other that starts from past Four.meme trades. The closest idea is <a href="https://github.com/sontrh/encore">Encore</a>, on GitHub since 28 December: a maker whose coin lived enters a book on chain, and can later vouch for a new coin from a new wallet. It starts from past coins and is for makers. Receipts starts from past trades, is for traders, and nobody enters anything. Entries in other tracks check an address or a payment for leaks. We found none that reads what a trader is about to say. The cards are ours as well, and so are the two measurements in this paper: how many wallets a post points at, and that holders and not winners are the ones who stay.
             </p>
           </Section>
 
@@ -511,6 +516,7 @@ export default function Paper() {
               <li>Passes on mainnet, and one lane on a real OpenFour launch with a creator who wants it.</li>
               <li>An outside review of Passes and the lane, and then the application for the preset on OpenFour’s mainnet Registry.</li>
               <li>Passes for groups. The same contract can give one seat for each wallet in a chat, with the group in place of the launch.</li>
+              <li>Cards on the wallets’ own curve, secp256k1, with no setup and nothing from BN254. The public key of a listed wallet can be read from the buys it sent, so nobody has to register one.</li>
             </ol>
           </Section>
 

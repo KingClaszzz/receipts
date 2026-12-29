@@ -139,6 +139,8 @@ textarea.input { padding-block: var(--s-3); line-height: 1.4; resize: vertical; 
 .hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gutter); margin-top: var(--s-6); }
 .hero { padding-top: var(--s-5); }
 .hero-text { display: grid; gap: var(--s-6); align-content: start; padding-top: var(--s-4); }
+.hero-post { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); max-width: 520px; }
+.hero-post span { font-weight: 700; }
 
 @media (max-width: 899px) {
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }

@@ -18,7 +18,7 @@ export default function Cards() {
   const index = state && state !== 'failed' ? state : null;
   const [record, setRecord] = useState<WalletRecord | 'loading' | 'failed' | null>(null);
   const [chosen, setChosen] = useState<OnList>();
-  const [request] = useState(() => readRequest(location.search));
+  const [request] = useState(() => readRequest(location.hash, location.search));
 
   function open(address: string) {
     setRecord('loading');
@@ -94,8 +94,12 @@ export default function Cards() {
               </button>
             </p>
             <h1>{general.length ? `${general.length} of ${Object.keys(CLAIMS).length} cards earned.` : 'No cards this month.'}</h1>
-            {record.twin ? (
-              <p>This wallet bought exactly the same launches as another one. We leave such wallets off every list, because they would make the crowd look bigger than it is.</p>
+            {record.left ? (
+              <p>
+                {record.left === 'copy'
+                  ? 'This wallet bought the same launches as one that started earlier, or much the same. That is most likely one person or one bot, so the lists count only the first of them.'
+                  : 'This wallet had sent fewer than 10 transactions before its first buy of the month. Bots that make a launch look popular use hundreds of such wallets, so we leave them off every list.'}
+              </p>
             ) : !record.trades.length ? (
               <p>We found no buy from this wallet in {index.season.name}. We count buys on the Four.meme curve of at least 0.1% of the supply, on launches somebody else made.</p>
             ) : (
@@ -299,8 +303,8 @@ function Trades({ record }: { record: WalletRecord }) {
 }
 
 /** Why a card is missing, in the wallet's own numbers. */
-function whyNot(claim: Claim, { trades, twin }: WalletRecord): string {
-  if (twin) return 'Left off: a twin of another wallet';
+function whyNot(claim: Claim, { trades, left }: WalletRecord): string {
+  if (left) return left === 'copy' ? 'Left off: buys like an earlier wallet' : 'Left off: a new wallet';
   if (!trades.length) return 'No buys';
   const known = trades.filter(judged);
   const graduated = trades.filter((t) => t.graduated);
@@ -325,7 +329,7 @@ type Run = { step: 'idle' | 'sign' | 'prove' } | { step: 'done'; card: Card; sec
 // Lists and names of cards sealed in this browser, so that a second card can be checked against the first. No wallet is
 // stored, only what is on the cards anyway.
 const MADE = 'receipts.made';
-const made = (): { root: string; note: string; claim?: Claim; token?: string }[] => JSON.parse(localStorage.getItem(MADE) ?? '[]');
+const made = (): { root: string; note: string; name?: string; claim?: Claim; token?: string }[] => JSON.parse(localStorage.getItem(MADE) ?? '[]');
 
 /** Which list has this root. Cards sealed before 28 December were remembered by it alone. */
 function nameOf(index: Index, root: string): Pick<OnList, 'claim' | 'token'> | undefined {
@@ -356,12 +360,13 @@ function Seal({ index, record, on, root, size, group }: { index: Index; record: 
   // is worked out here, never loaded, or the host would learn which card was made before. One we cannot name counts as empty.
   useEffect(() => {
     setOverlap(undefined);
-    const earlier = record.practice ? [] : made().filter((m) => m.note === note && m.root !== root);
+    // The bare name: "@kai for the CAT chat" and "@kai for the FROG chat" are both @kai.
+    const earlier = record.practice ? [] : made().filter((m) => (m.name ?? m.note) === name && m.root !== root);
     if (!earlier.length || !list || list === 'failed') return;
     let live = true;
     Promise.all(earlier.map((m) => { const it = m.claim ? { claim: m.claim, token: m.token! } : nameOf(index, m.root); return it ? membersOf(it) : []; })).then((others) => live && setOverlap(others.map((l) => new Set(l)).reduce((a, b) => a.intersection(b), new Set(list)).size));
     return () => void (live = false);
-  }, [list, note]);
+  }, [list, name]);
 
   // The stone is cut while the proof is made. Nobody knows how long that takes on this device, so it slows down.
   useEffect(() => {
@@ -397,7 +402,7 @@ function Seal({ index, record, on, root, size, group }: { index: Index; record: 
       const prove = await maker();
       const card = await prove(list, rule, note, nonce, signature);
       if (!(await (await checker()).verify(card))) throw new Error('The proof was made but did not check out. Try again.');
-      if (!record.practice) localStorage.setItem(MADE, JSON.stringify([...made(), { root, note, claim: on.claim, token: on.token }]));
+      if (!record.practice) localStorage.setItem(MADE, JSON.stringify([...made(), { root, note, name, claim: on.claim, token: on.token }]));
       setRun({ step: 'done', card, seconds: Math.round((performance.now() - started) / 1000) });
     } catch (e) {
       const code = (e as { code?: number }).code;
