@@ -28,7 +28,7 @@ export function Lookup({ id }: { id: string }) {
         <button className="btn">See its cards</button>
       </div>
       <p id={`${id}-say`} className={bad ? 'bad' : 'small'} role={bad ? 'alert' : undefined}>
-        {bad ? 'That is not a wallet address. It starts with 0x and has 42 characters.' : 'Your address stays in this tab. The site only asks for a file that 1 in 256 wallets share.'}
+        {bad ? 'That is not a wallet address. It starts with 0x and has 42 characters.' : 'Your address stays in this tab. Everyone loads the same file, so the site cannot tell whom you look up.'}
       </p>
       <p className="small">
         Just looking?{' '}

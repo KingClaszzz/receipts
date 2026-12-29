@@ -45,6 +45,10 @@ svg { display: block; }
 .nav { display: flex; align-items: center; gap: var(--s-6); min-height: 72px; font-weight: 600; font-size: var(--t-2); }
 .nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .nav .wordmark { margin-right: auto; }
+.menu { display: none; position: relative; }
+.menu summary { display: flex; align-items: center; min-height: 44px; padding-inline: var(--s-4); border: 2px solid var(--ink); border-radius: var(--r-1); list-style: none; cursor: pointer; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu-list { position: absolute; z-index: 5; top: calc(100% + var(--s-3)); right: 0; display: grid; width: 224px; padding: var(--s-3) var(--s-5); border-radius: var(--r-1); background: var(--white); box-shadow: var(--high); }
 .wordmark { font-family: var(--font-display); font-weight: 900; font-stretch: 75%; font-size: var(--t-5); line-height: 1; letter-spacing: -0.015em; }
 .foot { padding-block: var(--s-7); }
 .foot-row { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-6); align-items: baseline; }
@@ -140,6 +144,7 @@ textarea.input { padding-block: var(--s-3); line-height: 1.4; resize: vertical; 
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
   .nav { gap: var(--s-4); }
   .nav .wide { display: none; }
+  .menu { display: block; }
 }
 
 /* What an address shows, next to what a card shows */
@@ -205,6 +210,7 @@ textarea.input { padding-block: var(--s-3); line-height: 1.4; resize: vertical; 
 
 /* Bars: the groove is every buy, the block in it is the share */
 .bars { display: grid; gap: var(--s-4); }
+.bars-note { margin-top: var(--s-6); }
 .bar { display: grid; grid-template-columns: 13rem minmax(0, 1fr) 6rem 11rem; gap: var(--s-2) var(--s-5); align-items: center; }
 .bar > span:first-child { font-weight: 600; line-height: 1.25; }
 .bar-track { height: 60px; padding: 6px; border-radius: var(--r-2); background: var(--mint-soft); box-shadow: inset 0 3px 5px rgb(var(--ink-rgb) / 0.2), inset 0 -1px 0 rgb(var(--white-rgb) / 0.8); }
@@ -347,6 +353,7 @@ textarea.input { padding-block: var(--s-3); line-height: 1.4; resize: vertical; 
 .bench { display: grid; gap: var(--s-5); padding: var(--s-6); border-radius: var(--r-3); background: var(--white); box-shadow: var(--low); }
 .bench-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s-2) var(--s-5); }
 .bench fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.bench fieldset .small { margin-top: var(--s-4); }
 .bench legend { margin-bottom: var(--s-3); padding: 0; font-weight: 700; }
 .bench .actions { gap: var(--s-3); }
 .chip:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -369,6 +376,7 @@ textarea.input { padding-block: var(--s-3); line-height: 1.4; resize: vertical; 
 .verdict-post h2.few { color: var(--coral-ink); }
 .plain.ways { margin: 0; }
 .ways td { font-weight: 700; }
+.ways a { white-space: nowrap; }
 .ways tr > :last-child { padding-right: 0; }
 .ways tr:last-child > * { border-bottom: 0; }
 
@@ -415,6 +423,10 @@ select.input { appearance: none; padding-right: var(--s-7); background: var(--wh
   .stage--bare { min-height: 0; }
   .desk-side { position: static; grid-row: auto; }
   .desk-side, .desk-more { grid-column: auto; }
+  /* The card to seal comes before the question about several cards */
+  .desk:has(.together) > .desk-main { display: contents; }
+  .together { order: 1; }
+  .desk-more { order: 2; }
   .verdict .case { max-width: 300px; }
   .binder { gap: var(--s-4) var(--s-3); padding: var(--s-3); }
   .hole { font-size: var(--t-1); padding: var(--s-2); }

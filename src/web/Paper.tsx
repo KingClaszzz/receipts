@@ -149,7 +149,7 @@ export default function Paper() {
             <h1>Prove the record, keep the wallet.</h1>
             <p className="lead">The Receipts whitepaper: how a trading record on Four.meme becomes something you can show, and what that costs in privacy.</p>
             <p className="small">
-              Version of 27 December 2026. Numbers cover {season.name} from block {number(season.from)} to {number(season.to)} ({day(season.time)}).
+              Version of 28 December 2026. Numbers cover {season.name} from block {number(season.from)} to {number(season.to)} ({day(season.time)}).
             </p>
             <button type="button" className="btn btn--plain" onClick={() => print()}>
               Print or save as PDF
@@ -205,7 +205,7 @@ export default function Paper() {
               How many wallets fit a fact when it is posted, and when it is on a card. For each list we took every wallet on it, let it name the launch that most others share, and show the wallet in the middle. The words are examples. The place in the queue belongs to one wallet by definition.
             </p>
             <p>
-              The page <Go to="/post">Before you post</Go> does this for anybody’s own words. It picks out the launch, the result, the time held and the place in the queue, counts the wallets with such a trade, and shows which words or which card would point at more of them. It loads the whole month at once and counts in the reader’s tab, so the site never learns what was written. It does not read amounts of money, dates or pictures, and those narrow the crowd further.
+              The page <Go to="/post">Before you post</Go> does this for anybody’s own words. It picks out the launch, the result, the time held and the place in the queue, counts the wallets with such a trade, and shows which words or which card would point at more of them. It loads the whole month at once and counts in the reader’s tab, so the site never learns what was written. It reads English and Chinese, because 43% of the month’s real buys were on launches with a Chinese name. It does not count amounts of money, dates or addresses. When it sees one, it names it and says that the real crowd is smaller. It reads fixed patterns, so it can miss a detail that is put in another way.
             </p>
             <p>
               Launch creators have the opposite problem. They want to know who is buying, and an open sale tells them nothing. We read the balance behind each of the {number(index.buys)} real buys at three moments:
@@ -312,7 +312,7 @@ export default function Paper() {
               <li>The proof is for this card and no other.</li>
             </ol>
             <p>
-              The signature, the key, the address and its place in the tree are private inputs. The reader gets the root, the hash of the text, the card’s number and the proof. The proof is 8,768 bytes and looks like noise. Making it takes four to five seconds on a laptop, and checking it about one.
+              The signature, the key, the address and its place in the tree are private inputs. The reader gets the root, the hash of the text, the card’s number and the proof. The proof is 8,768 bytes and looks like noise. Making it takes 5 to 15 seconds on a laptop, the first one longest, and checking it about one.
             </p>
             <h3>What the reader checks</h3>
             <p>
@@ -368,7 +368,7 @@ export default function Paper() {
               rows={[
                 [<File at="contracts/src/LaneTradeModule.sol">LaneTradeModule</File>, 'While the lane is open, it reads a proof of 320 bytes from the last argument of the buy call. A good pass may buy up to the limit. Anything else is refused with a reason. Selling is never restricted.'],
                 [<File at="contracts/src/LaneDataModule.sol">LaneDataModule</File>, 'Marks the pass as used, in the same transaction.'],
-                [<File at="contracts/src/LanePresetValidator.sol">LanePresetValidator</File>, 'Refuses a launch whose rules would let the smallest allowed crowd buy more than the whole sale.'],
+                [<File at="contracts/src/LanePresetValidator.sol">LanePresetValidator</File>, 'Refuses passes from any other contract, a lane longer than the most it was deployed with, and a limit at which the smallest allowed crowd could buy more than the whole sale.'],
                 [<File at="contracts/src/Passes.sol">Passes</File>, 'Hands out passes and checks them. It has no owner and no settings, and any other contract can use it.'],
               ]}
             />
@@ -415,7 +415,7 @@ export default function Paper() {
               </div>
               <div>
                 <dt>This site’s host</dt>
-                <dd>It sees your internet address, which of 256 record files you open, and which list you load. The short link stores the card with us. The long link carries the whole proof and stores nothing.</dd>
+                <dd>It sees your internet address and which pages you open. It cannot tell which wallet you look up or which card you make, because everybody loads the same file. That ends when you share the card or open its check page. Until 28 December that was not so: the records were in 256 files and each card loaded its list. The files that one visit opened fitted a single wallet for 42% of the wallets on our lists. We found it by measuring our own site, and one file for everybody closes it. The short link and the picture store the card with us. The long link carries the whole proof and stores nothing.</dd>
               </div>
               <div>
                 <dt>Phishing</dt>
@@ -438,6 +438,7 @@ export default function Paper() {
                 ['Use a pass twice, or from two wallets', 'One pass gives one number for each launch, and the lane remembers it.'],
                 ['Copy a waiting request for a pass', 'The copier has used up their own pass. The secret behind the copied one is still yours, and it works.'],
                 ['Fill the lane with new wallets', 'A new wallet is not on the list, and the list was fixed before the launch.'],
+                ['Open a lane for friends', 'The preset accepts one Passes contract and a longest lane, both fixed when it is deployed. We suggest an hour for mainnet, and our testnet copy has 150 days for the practice launch. A creator can still name a list of their own wallets. It is stored in the launch, and our pages show only launches with a list we publish.'],
                 ['Name a launch like a known one', 'The check page shows the full address of the launch and says to compare it.'],
               ]}
             />
@@ -448,30 +449,32 @@ export default function Paper() {
             <Text
               head={['What', 'Result', 'Command']}
               rows={[
-                ['Rules, tree, reading a post, proofs, cheating with cards, passes', '35 of 35 pass', 'npm test'],
+                ['Rules, tree, reading a post, proofs, cheating with cards, passes', '41 of 41 pass', 'npm test'],
                 ['The lane against OpenFour’s contracts, on a local fork of BSC testnet', '6 of 6 pass', 'npm run test:openfour'],
                 ['The lane inside OpenFour’s mainnet Core, on a local copy of BNB Smart Chain', 'All 288 listed wallets took a pass, 10 new wallets bought with one, 40 other tries were refused', 'npm run test:mainnet'],
                 ['Getting past the lane in the live Core, in eight ways', 'All 120 tries refused, all 20 regulars let in', 'npm run attack'],
-                ['The lane on BSC testnet, with real transactions', 'One buy with a pass went through. No pass, a wrong proof and a used pass were refused', <Go to="/testnet">Links</Go>],
+                ['The lane on BSC testnet, in three launches with real transactions. The traders and the bot are ours', '90 buys with a private pass from 90 new wallets went through, 105 other tries were refused', 'npm run rounds'],
                 ['Published records against the chain', '25 of 25 random buys match', 'npm run audit'],
                 ['The Steady hands list, rebuilt from the stored events', 'The same 288 wallets and the same root', 'npm run audit -- <root>'],
               ]}
             />
             <p>
-              A card costs no gas. On the mainnet copy a buy with a pass used 801,596 gas, and the same buy after the lane 517,048. At 0.05 gwei that is 0.00004 BNB against 0.00003.
+              A card costs no gas. On the mainnet copy a buy with a pass used about 801,600 gas, and the same buy after the lane 517,048. At 0.05 gwei that is 0.00004 BNB against 0.00003.
             </p>
             <h3>Real and staged</h3>
             <p>
-              Every trade, balance, list and number is read from BNB Smart Chain mainnet. The practice wallet is a made-up trader with a public key, so that anyone can try the site. Its lists are copies of the real ones with that wallet added, and its cards say “Practice card”. The practice launch, its 25 passes and its one purchase exist only inside the calls that the launch page makes. On testnet the transactions are real, and the copy of OpenFour, the practice seats and the first launch are ours. No trader outside the project has made a card yet.
+              Every trade, balance, list and number is read from BNB Smart Chain mainnet. The practice wallet is a made-up trader with a public key, so that anyone can try the site. Its lists are copies of the real ones with that wallet added, and its cards say “Practice card”. The practice launch, its 25 passes and its one purchase exist only inside the calls that the launch page makes. On testnet the transactions are real, and the copy of OpenFour, the practice seats, the first launch and all traders in the three test launches are ours. No trader outside the project has made a card yet.
             </p>
           </Section>
 
           <Section id="limits">
             <ul className="steps">
+              <li>Nobody outside has audited the contracts or the circuit. The lane runs on BSC testnet and not on mainnet, and nobody but us has opened a launch with it that we know of.{season.closed ? '' : ` The lists end on ${day(season.time)}, because the month was not over.`}</li>
               <li>A card shows which side of a line a wallet was on. It shows no amounts, and a small trade that doubled is a double.</li>
               <li>It proves control of a wallet, not a person. Somebody with two wallets can make two cards. We drop wallets that bought exactly the same launches, and a careful person gets past that.</li>
               <li>It is about a past month. It does not say what the wallet holds today.</li>
               <li>Trades after graduation are not read. Contract wallets cannot sign for a card.</li>
+              <li>A lane needs its crowd first. At least 10 listed wallets have to take a pass an hour before a launch, and nobody has done that on mainnet. One pass serves every launch that uses the list, but the list of a new month starts from zero.</li>
               <li>Passes can be lent or sold. One purchase for each launch, up to a limit, keeps the damage small.</li>
               <li>Both proof systems rest on public setup ceremonies, by Aztec and by Semaphore. If all participants had worked together, proofs could be forged.</li>
             </ul>
@@ -493,6 +496,7 @@ export default function Paper() {
                 [<a href="https://github.com/mumuAP/clean-lane-fourmeme">Clean Lane</a>, 'Early buyers who are not known bundlers', 'A curator who screens them'],
                 [<a href="https://github.com/nguyenhuuthang1206-byte/holdfast">Holdfast</a>, 'Holders of one token who registered, then kept it', 'The rules of the contract, from the day they register'],
                 [<a href="https://github.com/irham3/topeng">Topeng</a>, 'Creators whose earlier launches with it sold out', 'The registry it runs, from the first launch with it'],
+                [<a href="https://github.com/123456ganz/juice">Juice</a>, 'Wallets on the list of a launch, with fee tiers', 'Whoever sets the root of the launch'],
                 [<b>Receipts</b>, 'Wallets that held what they bought on Four.meme last month', 'A public rule over public trades'],
               ]}
             />
@@ -507,7 +511,6 @@ export default function Paper() {
               <li>Passes on mainnet, and one lane on a real OpenFour launch with a creator who wants it.</li>
               <li>An outside review of Passes and the lane, and then the application for the preset on OpenFour’s mainnet Registry.</li>
               <li>Passes for groups. The same contract can give one seat for each wallet in a chat, with the group in place of the launch.</li>
-              <li>Private lookups, so that the host does not even see which record file is opened.</li>
             </ol>
           </Section>
 

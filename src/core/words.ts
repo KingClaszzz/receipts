@@ -25,8 +25,8 @@ export function tradesOf(wallets: Map<string, Position[]>): Trades {
   return out;
 }
 
-/** One thing a post says about a trade. `wider` says it less exactly, and `card` is the card that says it with a proof. */
-export type Fact = { kind: 'held' | 'result' | 'place'; says: string; test: Test; wider?: Fact; card?: Claim };
+/** One thing a post says about a trade. `wider` says it less exactly, `card` is the card that says it with a proof, and `unread` means that the words say more than was counted. */
+export type Fact = { kind: 'held' | 'result' | 'up' | 'place'; says: string; test: Test; wider?: Fact; card?: Claim; unread?: boolean };
 /** Launches with the name in the post. A name can belong to several. */
 export type Named = { says: string; launches: number[] };
 export type Post = {
@@ -34,45 +34,109 @@ export type Post = {
   about: { named?: Named; facts: Fact[] }[];
   /** "Held 5 of 7". */
   habit?: { held: number; of: number };
+  /** Numbers, amounts and times in the post that were not counted. Whoever reads the post can use them all the same. */
+  unread: string[];
 };
 
-const held = (step: number, says: string, card?: Claim): Fact => ({ kind: 'held', says, card, test: (b) => !!(b.held & (1 << step)) });
-const atLeast = (n: number): Fact => ({ kind: 'result', says: `more than ${n}x`, card: n >= 2 ? 'x2' : undefined, test: (b) => b.times >= n * 1000 });
-const UP: Fact = { kind: 'result', says: 'in profit', test: (b) => b.times > 1000 };
-const FIRST: Fact = { kind: 'place', says: `among the first ${EARLY}`, card: 'early', test: (b) => b.rank < EARLY };
+/** What the page says back, in the language of the post. */
+const EN = { times: (n: string) => `${n}x`, over: (n: number) => `more than ${n}x`, up: 'in profit', first: (n: number) => `among the first ${n}`, place: (n: number) => `buyer #${n}`, held: ['held for ten minutes', 'held for an hour', 'held for a day', 'held until it graduated'] };
+const ZH: typeof EN = { times: (n) => `${n}倍`, over: (n) => `超过${n}倍`, up: '赚了', first: (n) => `前${n}个买的`, place: (n) => `第${n}个买的`, held: ['拿了十分钟', '拿了一小时', '拿了一天', '拿到毕业'] };
 
+const held = (step: number, say = EN): Fact => ({ kind: 'held', says: say.held[step], card: step === AT_GRADUATION ? 'graduate' : step === 2 ? 'diamond' : undefined, test: (b) => !!(b.held & (1 << step)) });
+const up = (say = EN): Fact => ({ kind: 'up', says: say.up, test: (b) => b.times > 1000 });
+/** "More than 2x", and the rounder way to say it if there is one. */
+const over = (n: number, say = EN, wide = true): Fact => ({ kind: 'result', says: say.over(n), card: n >= 2 ? 'x2' : undefined, wider: wide && n > 2 ? over(2, say, false) : undefined, test: (b) => b.times >= n * 1000 });
 /** A result as posted. As many decimals as were written have to match. */
-function result(times: number, decimals: number, says: string): Fact {
+function result(times: number, decimals: number, says: string, say = EN): Fact {
   const written = times.toFixed(decimals);
-  return { kind: 'result', says, card: times >= 2 ? 'x2' : undefined, wider: times >= 2 ? atLeast(Math.floor(times)) : times > 1 ? UP : undefined, test: (b) => b.times > 0 && (b.times / 1000).toFixed(decimals) === written };
+  return { kind: 'result', says, card: times >= 2 ? 'x2' : undefined, wider: times >= 2 ? over(Math.floor(times), say, false) : times > 1 ? up(say) : undefined, test: (b) => b.times > 0 && (b.times / 1000).toFixed(decimals) === written };
 }
+/** A result in percent. People round, so 180% also stands for 176% and 184%: the last digit that is not a zero has to match. */
+function percent(sign: 1 | -1, text: string, says: string, say = EN): Fact {
+  const n = num(text), step = decimals(text) ? 10 ** -decimals(text) : n && !(n % 10) ? 10 : n && !(n % 5) ? 5 : 1;
+  return { ...result(1 + (sign * n) / 100, 2, says, say), test: (b) => b.times > 0 && Math.abs(b.times / 10 - 100 - sign * n) <= step / 2 + 0.05 };
+}
+const first = (n: number, say = EN): Fact => ({ kind: 'place', says: say.first(n), wider: n < EARLY ? first(EARLY, say) : undefined, card: n <= EARLY ? 'early' : undefined, test: (b) => b.rank < n });
+const place = (n: number, say = EN): Fact => ({ kind: 'place', says: say.place(n), wider: n <= EARLY ? first(EARLY, say) : undefined, card: n <= EARLY ? 'early' : undefined, test: (b) => b.rank === n - 1 });
 
 const N = String.raw`(\d+(?:[.,]\d+)?)`, OVER = String.raw`(over|more than|at least|above|>=?|≥)?\s*`;
 const num = (text: string) => Number(text.replace(',', '.'));
 const decimals = (text: string) => text.split(/[.,]/)[1]?.length ?? 0;
-type Look = [RegExp, (m: RegExpMatchArray) => Fact];
-/** What the reader looks for. The first pattern that matches a piece of text keeps it. */
+const DIGITS = '一二三四五六七八九', CN = `[${DIGITS}两十百]+`;
+/** A number in digits or in Chinese, up to the hundreds: 十五 is 15 and 二十 is 20. */
+function spelled(text: string): number {
+  if (/^\d/.test(text)) return num(text);
+  let all = 0, digit = 0;
+  for (const c of text) c === '百' || c === '十' ? ((all += (digit || 1) * (c === '百' ? 100 : 10)), (digit = 0)) : (digit = c === '两' ? 2 : DIGITS.indexOf(c) + 1);
+  return all + digit;
+}
+const HOLD = String.raw`\b(?:held|hold(?:ing)?|kept|keep(?:ing)?|hodl\w*)\b[^.!?\n]{0,60}?\b`, KEEP = '(?:拿|持有|抱|守|捂|持仓)[^。！？!?\\n]{0,8}?';
+const MONEY = String.raw`\d+(?:,\d{3})*(?:\.\d+)?[km]?`, UNIT = String.raw`\s?(?:个\s?)?(?:usd[tc1]?|u|bnb|dollars|bucks|刀|块|美元)`;
+const money = (text: string) => parseFloat(text.replaceAll(',', '')) * (/k$/i.test(text) ? 1e3 : /m$/i.test(text) ? 1e6 : 1);
+type Look = [RegExp, (m: RegExpMatchArray) => Fact | null];
+/** "Held for five days" counts as a day, because the readings stop there. The rest of it can still be looked up. */
+const kept = (step: number, exact: RegExp, say = EN) => (m: RegExpMatchArray): Fact => (exact.test(m[0]) ? held(step, say) : { ...held(step, say), unread: true });
+/** What the reader looks for, in English and in Chinese. The first pattern that matches a piece of text keeps it. */
 const HELD: Look[] = [
-  [/\b(?:held|hold(?:ing)?|kept|keep(?:ing)?|hodl\w*)\b[^.!?\n]{0,60}?\b(?:until|till|when|at|through)\b[^.!?\n]{0,12}?\bgraduat\w+/gi, () => held(AT_GRADUATION, 'held until it graduated', 'graduate')],
-  [/\b(?:held|hold(?:ing)?|kept|keep(?:ing)?|hodl\w*)\b[^.!?\n]{0,60}?\b(?:a (?:full |whole )?day|one day|\d+ ?d(?:ays?)?|\w+ days|2[4-9] ?h\w*)\b/gi, () => held(2, 'held for a day', 'diamond')],
-  [/\b(?:held|hold(?:ing)?|kept|keep(?:ing)?|hodl\w*)\b[^.!?\n]{0,60}?\b(?:an hour|\d+ ?h(?:ours?|rs?)?|\w+ hours|60 ?min\w*)\b/gi, () => held(1, 'held for an hour')],
-  [/\b(?:held|hold(?:ing)?|kept|keep(?:ing)?|hodl\w*)\b[^.!?\n]{0,60}?\b(?:ten|\d\d) ?min\w*/gi, () => held(0, 'held for ten minutes')],
+  [new RegExp(`${HOLD}(?:until|till|when|at|through)\\b[^.!?\\n]{0,12}?\\bgraduat\\w+`, 'gi'), () => held(AT_GRADUATION)],
+  [new RegExp(`${HOLD}(?:a (?:full |whole )?day|one day|\\d+ ?d(?:ays?)?|\\w+ (?:days|weeks?)|2[4-9] ?h\\w*)\\b`, 'gi'), kept(2, /\b(?:a|one|full|whole|1) ?d|24 ?h/i)],
+  [new RegExp(`${HOLD}(?:an hour|\\d+ ?h(?:ours?|rs?)?|\\w+ hours|60 ?min\\w*)\\b`, 'gi'), kept(1, /\b(?:an|one|1) ?h|60 ?min/i)],
+  [new RegExp(`${HOLD}(?:ten|\\d\\d) ?min\\w*`, 'gi'), kept(0, /\b(?:ten|10) ?min/i)],
+  [new RegExp(`${KEEP}(?:毕业|打满)`, 'g'), () => held(AT_GRADUATION, ZH)],
+  [new RegExp(`${KEEP}(?:(?:\\d+|[${DIGITS}两十几整]+)\\s*(?:天|周|个?星期)|2[4-9]\\s*个?小时)`, 'g'), kept(2, /(?:^|[^\d十])[1一整]\s*天|24/, ZH)],
+  [new RegExp(`${KEEP}(?:(?:\\d+|[${DIGITS}两十几]+)\\s*个?多?(?:小时|钟头)|60\\s*分钟)`, 'g'), kept(1, /(?:^|[^\d十])[1一]\s*个?(?:小时|钟头)|60/, ZH)],
+  [new RegExp(`${KEEP}(?:\\d\\d|[二三四五]?十)\\s*多?分钟`, 'g'), kept(0, /(?:^|[^二三四五])(?:10|十)\s*分钟/, ZH)],
 ];
 const REST: Look[] = [
   [new RegExp(`${OVER}${N}\\s?x\\b(\\+)?|${OVER}\\bx${N}\\b(\\+)?`, 'gi'), (m) => {
     const text = m[2] ?? m[5], n = num(text);
-    return m[1] || m[3] || m[4] || m[6] ? { ...atLeast(n), wider: n > 2 ? atLeast(2) : undefined } : result(n, decimals(text), `${text}x`);
+    return m[1] || m[3] || m[4] || m[6] ? over(n) : result(n, decimals(text), EN.times(text));
   }],
-  [new RegExp(`(?:\\b(up|down|gained|lost|made|profit of)\\s+|([+-]))(?:about |around |~)?${N}\\s?%`, 'gi'), (m) => result(1 + (/down|lost|-/i.test(m[1] ?? m[2]) ? -1 : 1) * (num(m[3]) / 100), 2, m[0].trim().toLowerCase())],
-  [new RegExp(`\\b${N}\\s?%\\s+(?:profit|gain|up|return|in|on)\\b`, 'gi'), (m) => result(1 + num(m[1]) / 100, 2, `+${m[1]}%`)],
-  [/\b(doubled|tripled)\b/gi, (m) => ({ ...atLeast(/d/i.test(m[1][0]) ? 2 : 3), says: m[1].toLowerCase() })],
-  [/\b(?:among |in |one of )?(?:the )?(?:first|top) (\d+)\b/gi, (m) => ({ ...FIRST, says: `among the first ${m[1]}`, wider: Number(m[1]) < EARLY ? FIRST : undefined, card: Number(m[1]) <= EARLY ? 'early' : undefined, test: (b) => b.rank < Number(m[1]) })],
-  [/\b(?:buyer|buy|wallet|number) ?#? ?(\d+)\b|#(\d+)\b|\b(\d+)(?:st|nd|rd|th) (?:buyer|buy|wallet|to buy)\b/gi, (m) => {
-    const n = Number(m[1] ?? m[2] ?? m[3]);
-    return { kind: 'place', says: `buyer #${n}`, card: n <= EARLY ? 'early' : undefined, wider: n <= EARLY ? FIRST : undefined, test: (b) => b.rank === n - 1 };
+  // "Turned 0.1 BNB into 3 BNB" is 30x, and the amounts say more than that.
+  [new RegExp(`(\\$)?(${MONEY})(${UNIT})?\\s*(?:into|to|->|→|变成?了?|做到|干到|冲到)\\s*(\\$)?(${MONEY})(${UNIT})?(?![\\d.,]*\\s?(?:x|%|倍))`, 'gi'), (m) => {
+    const n = money(m[5]) / money(m[2]), at = n < 10 ? 1 : 0;
+    return m[1] || m[3] || m[4] || m[6] ? { ...result(n, at, EN.times(String(Number(n.toFixed(at))))), unread: true } : null;
   }],
-  [/\b(?:up|in profit|profit(?:ed)?|in the green|won|winner|took profits?)\b/gi, () => UP],
+  [/翻了?一?倍|赚了?一倍/g, () => ({ ...over(2, ZH), says: '翻倍' })],
+  [new RegExp(`(超过|至少|不止)?\\s*(\\d+(?:\\.\\d+)?|${CN})\\s*倍(多|以上)?`, 'g'), (m) => {
+    const n = spelled(m[2]);
+    return m[1] || m[3] ? over(n, ZH) : result(n, decimals(m[2]), ZH.times(m[2]), ZH);
+  }],
+  [new RegExp(`(赚|涨|盈利|浮盈|收益|亏|跌)了?\\s*${N}\\s?%`, 'g'), (m) => percent(/亏|跌/.test(m[1]) ? -1 : 1, m[2], m[0], ZH)],
+  [new RegExp(`(?:\\b(up|down|gained|lost|made|profit of)\\s+|([+-]))(?:about |around |~)?${N}\\s?%`, 'gi'), (m) => percent(/down|lost|-/i.test(m[1] ?? m[2]) ? -1 : 1, m[3], m[0].trim().toLowerCase())],
+  [new RegExp(`\\b${N}\\s?%\\s+(?:profit|gain|up|return|in|on)\\b`, 'gi'), (m) => percent(1, m[1], `+${m[1]}%`)],
+  [/\b(doubled|tripled|quadrupled)\b/gi, (m) => ({ ...over({ d: 2, t: 3, q: 4 }[m[1][0].toLowerCase()]!), says: m[1].toLowerCase() })],
+  [/\bhalved\b|腰斩/gi, (m) => percent(-1, '50', m[0].toLowerCase(), /h/i.test(m[0]) ? EN : ZH)],
+  [/\b(?:among |in |one of )?(?:the )?(?:first|top) (\d+)\b/gi, (m) => first(Number(m[1]))],
+  [new RegExp(`前\\s*(\\d+|${CN})\\s*(?:个|位|名|买)[买的家]*`, 'g'), (m) => first(spelled(m[1]), ZH)],
+  [/\b(?:buyer|buy|wallet|number) ?#? ?(\d+)\b|#(\d+)\b|\b(\d+)(?:st|nd|rd|th) (?:buyer|buy|wallet|to buy)\b/gi, (m) => place(Number(m[1] ?? m[2] ?? m[3]))],
+  [/\bfirst (?:buyer|buy|to buy|(?:wallet|one|person|guy) (?:in(?:to)?|to buy))\b/gi, () => place(1)],
+  [new RegExp(`第\\s*(\\d+|${CN})\\s*(?:个|位|名|买)[买的家]*`, 'g'), (m) => place(spelled(m[1]), ZH)],
+  [/\b(?:up|in profit|profit(?:ed)?|in the green|won|winner|took profits?)\b/gi, () => up()],
+  [/赚了?|盈利|止盈|吃肉/g, () => up(ZH)],
 ];
+/** "Held 5 of 7", and in Chinese "7个里拿住了5个". */
+const HABITS: [RegExp, (m: RegExpMatchArray) => { held: number; of: number }][] = [
+  [/\b(\d+) (?:of|out of) (?:my |the )?(?:last )?(\d+)\b/gi, (m) => ({ held: Number(m[1]), of: Number(m[2]) })],
+  [/(\d+)\s*个币?[里中][^。！？!?\n]{0,6}?(\d+)\s*个/g, (m) => ({ held: Number(m[2]), of: Number(m[1]) })],
+];
+
+/** What is left of a post and still says something about the trade: any number, a day or an hour, an amount in words, who made the launch. */
+const LEFT = [
+  /\bday (?:\d+|one)\b|\b(?:at|on|since) (?:the )?(?:launch|open|start)\b|\bfirst (?:minute|second|block|hour)s?\b|\bsame block\b|开盘/gi,
+  /\b\w+[- ]?bagger\b|\b(?:went|go(?:ing|ne)?|down) to zero\b|\brug(?:ged|s|pull(?:ed)?)?\b|归零/gi,
+  /[$€£¥#]?[+-]?\d+(?:[.,:/-]\d+)*(?:\s?(?:[km%$]|bnb|usd\w?|u|dollars?|bucks|am|pm|sec\w*|min\w*|h(?:ou)?rs?|days?|weeks?|st|nd|rd|th)\b|[%$]|\s?(?:个\s?bnb|[个万千百块刀点号分秒天月日]))?/gi,
+  /\b(?:yesterday|today|tonight|last (?:night|week|weekend)|this (?:morning|afternoon|evening|week|weekend)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|christmas(?: eve| day)?|an hour ago|just now|within (?:seconds|minutes)|midnight|noon)\b/gi,
+  /\b(?:half(?: an?)?|one|two|three|four|five|six|seven|eight|nine|ten|a few|a couple(?: of)?) (?:bnb|usd\w*|dollars|bucks|grand|figures|hundred|thousand)\b|\b(?:hundreds?|thousands?|millions?)\b/gi,
+  /\b(?:i|we) (?:launched|created|deployed)\b|\bmy (?:own )?(?:token|coin|launch)\b|\b(?:sniped?|bundled?)\b/gi,
+  /昨[天晚]|今[天早晚]|前天|刚刚|上周|本周|周末|(?:星期|周)[一二三四五六日天]|凌晨|早上|中午|下午|晚上|圣诞/g,
+  /[一二三四五六七八九十两几百千]+\s?(?:个\s?)?(?:bnb|u\b|usd\w*|刀|块|美元|万|千|百|分钟|小时|秒)|我发的|我的币|狙击/gi,
+];
+
+/** An address or a transaction, also when a wallet app has shortened it. */
+const HEX = /0x[0-9a-f]{3,}(?:(?:…|\.{2,3})[0-9a-f]{3,})?/gi;
+/** What comes before a fact that did not happen. "Didn't hold it for a day" is not somebody who held. */
+const NOT = /(?:\b(?:not|never|without|cannot|can['’]?t|won['’]?t|(?:did|do|does|could|was|is|have|has)n['’]?t)|没有?|不|未)\s*(?:even |really |actually )?$/i;
 
 /** Names that are also words of a post. They only count with a $ in front. */
 const WORDS = new Set('BNB BSC BTC ETH USD USDT USDC ALL DEV CTO ATH PNL ROI The Max Fast Light Token Unknown Wow Moon Meme Four Held Made First Sold Buy Bought Still Took Doubled December'.split(' '));
@@ -100,37 +164,54 @@ export function read(text: string, known: Names): Post {
   const pieces: Piece[] = [];
   let left = text;
   const take = (m: RegExpMatchArray) => (left = left.slice(0, m.index) + '\0'.repeat(m[0].length) + left.slice(m.index! + m[0].length));
-  const post: Post = { about: [] };
+  const post: Post = { about: [], unread: [] };
+  const rest: string[] = [];
+  for (const m of left.matchAll(HEX)) take(m), rest.push(m[0].length > 13 && !/[….]/.test(m[0]) ? `${m[0].slice(0, 6)}…${m[0].slice(-4)}` : m[0]);
   const name = (m: RegExpMatchArray, says: string, launches: number[]) => (take(m), pieces.push({ from: m.index!, to: m.index! + m[0].length, named: { says, launches } }));
   for (const { says, launches, at } of known) for (const look of at) for (const m of left.matchAll(look)) name(m, says, launches);
-  for (const m of left.matchAll(/\$\p{L}[\p{L}\p{N}_]*/gu)) name(m, m[0], []); // no launch of this month
-  for (const m of left.matchAll(/\b(\d+) (?:of|out of) (?:my |the )?(?:last )?(\d+)\b/gi)) if (/held|hold|kept/i.test(text)) take(m), (post.habit = { held: Number(m[1]), of: Number(m[2]) });
-  for (const [look, make] of post.habit ? REST : [...HELD, ...REST]) for (const m of left.matchAll(look)) take(m), pieces.push({ from: m.index, to: m.index + m[0].length, fact: make(m) });
+  for (const m of left.matchAll(/\$(?:[a-z]\w*|\p{L}[\p{L}\p{N}_]*)/giu)) name(m, m[0], []); // no launch of this month
+  if (/held|hold|kept|拿|守|持有/i.test(text)) for (const [look, make] of HABITS) for (const m of left.matchAll(look)) take(m), (post.habit = make(m));
+  for (const [look, make] of post.habit ? REST : [...HELD, ...REST]) for (const m of left.matchAll(look)) {
+    const fact = make(m), from = m.index, to = from + m[0].length, not = NOT.exec(text.slice(0, from));
+    if (!fact) continue;
+    take(m);
+    if (not || fact.unread) rest.push(text.slice(not?.index ?? from, to).trim());
+    if (!not) pieces.push({ from, to, fact });
+  }
+  for (const look of LEFT) for (const m of left.matchAll(look)) take(m), rest.push(m[0].trim());
+  post.unread = [...new Set(rest)];
   pieces.sort((a, b) => a.from - b.from);
 
   const about = new Map<Named, Fact[]>(pieces.flatMap((p) => (p.named ? [[p.named, []]] : [])));
   const loose: Fact[] = [];
-  /** The next launches on one side of a fact. "Up 2x on CAT" has another fact in between, and that is fine. */
+  /**
+   * The next launches on one side of a fact. "Up 2x on CAT" has another fact in between, and that is fine. Several launches
+   * share a fact when they are a list, as in "CAT, FROG and DOG". In "2x on CAT. Still in FROG" they are not.
+   */
   const run = (i: number, step: 1 | -1) => {
     const out: Piece[] = [];
     let j = i + step;
     while (pieces[j]?.fact) j += step;
-    for (; pieces[j]?.named; j += step) out.push(pieces[j]);
+    for (; pieces[j]?.named; j += step) {
+      const [a, b] = step > 0 ? [out.at(-1), pieces[j]] : [pieces[j], out.at(-1)];
+      if (a && b && !/^[\s,、，&+/]*(?:and|also|plus|then|和|与|跟|还有)?[\s,]*(?:also |on )?$/i.test(text.slice(a.to, b.from))) break;
+      out.push(pieces[j]);
+    }
     return out;
   };
   pieces.forEach((p, i) => {
     if (!p.fact) return;
     const inside = pieces.filter((q) => q.named && q.from > p.from && q.to < p.to);
     const [after, before] = [run(i, 1), run(i, -1)];
-    const far = (gap: string) => gap.length + (/[,.;:\n]|\band\b/.test(gap) ? 20 : 0);
+    const far = (gap: string) => gap.length + (/[,.;:\n，。；：、]|\band\b/.test(gap) ? 20 : 0);
     const near = !after.length ? before : !before.length ? after : far(text.slice(p.to, after[0].from)) <= far(text.slice(before[0].to, p.from)) ? after : before;
     const to = inside.length ? inside : near;
     if (to.length) for (const q of to) about.get(q.named!)!.push(p.fact);
     else loose.push(p.fact);
   });
-  const clean = (facts: Fact[]) => facts.filter((f) => f !== UP || !facts.some((g) => g !== UP && g.kind === 'result')); // "up 2.31x" is one fact
+  const clean = (facts: Fact[]) => facts.filter((f) => f.kind !== 'up' || !facts.some((g) => g.kind === 'result')); // "up 2.31x" is one fact
   post.about = [...about].map(([named, facts]) => ({ named, facts: clean(facts) }));
-  if (loose.some((f) => f !== UP)) post.about.push({ facts: clean(loose) }); // "up" alone, with no launch, is an ordinary word
+  if (loose.some((f) => f.kind !== 'up')) post.about.push({ facts: clean(loose) }); // "up" alone, with no launch, is an ordinary word
   return post;
 }
 
@@ -180,7 +261,7 @@ export function wider(post: Post, trades: Trades): { say: string; fits: number }
 export function cardsFor(post: Post, trades: Trades): Claim[] {
   const out = new Set<Claim>();
   for (const { named, facts } of post.about) for (const { card } of facts) if (card && (card !== 'early' || !named || named.launches.some((l) => trades.launches[l][1]))) out.add(card);
-  if (post.about.filter((a) => a.named && a.facts.includes(UP)).length >= WINS) out.add('wins');
+  if (post.about.filter((a) => a.named && a.facts.some((f) => f.kind === 'up')).length >= WINS) out.add('wins');
   if (post.habit && post.habit.of >= HABIT && post.habit.held * 2 > post.habit.of) out.add('steady');
   return [...out];
 }

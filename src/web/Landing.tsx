@@ -34,6 +34,9 @@ export function Landing() {
             <div className="hero-text">
               <p className="lead">Receipts turns a wallet’s Four.meme record into cards anyone can verify. Prove you held, came early or doubled your money, and keep the address to yourself.</p>
               <Lookup id="hero-wallet" />
+              <p>
+                About to post a win? <Go to="/post">See how many wallets it points at</Go>
+              </p>
               {state === 'failed' ? <p className="bad">The December numbers could not be loaded. Reload the page to try again.</p> : null}
             </div>
             <Rack faces={SHELF.flatMap((c) => cards.filter((f) => f.claim === c))} />
@@ -67,7 +70,7 @@ export function Landing() {
                 </p>
               </div>
               <PostTable rows={monthRows(index)} />
-              <p className="small">For each card, the wallet in the middle of its list. The words are examples, the counts are December’s.</p>
+              <p className="small">For each card, the wallet in the middle of its list. The words are examples, the counts are December’s. Vaguer words would hide you as well as a card does, but nobody has to believe them. The card comes with a proof.</p>
               <div className="actions">
                 <Go to="/post" className="btn">
                   Check a post before you send it
@@ -100,10 +103,10 @@ export function Landing() {
                 </div>
               ) : null}
             </Use>
-            <Use title="Let holders into a group" to="/groups" go="Ask for a card" text="Ask members for a card instead of a wallet connection. You learn that they held your launch. You do not learn their address, or what else they own.">
+            <Use title="Let holders into a group" to="/groups" go="Ask for a card" text="Ask members for a card instead of a wallet connection. You learn that they held your launch. You do not learn their address, or what else they own. One wallet can answer under two names, so a card shows a holder and not a head count.">
               {index ? <Asked index={index} /> : null}
             </Use>
-            <Use title="Give holders the first minutes" to="/launch" go="Try to get past it" text="An OpenFour launch can keep its opening minutes for wallets with steady hands. Each one proves it holds a pass and buys once, from a new wallet, so the launch never learns who it is.">
+            <Use title="Give holders the first minutes" to="/launch" go="Try to get past it" text="OpenFour lets a launch bring rules of its own. Ours keeps the opening minutes, the lane, for wallets that held what they bought. Each takes one pass, and uses it once from a new wallet. The launch never learns which regular that was.">
               <ul className="stage stage--door">
                 {(
                   [
@@ -171,7 +174,7 @@ export function Landing() {
             <div>
               <dt>The launch lane</dt>
               <dd>
-                Two contracts that OpenFour’s Core calls on every buy. Try to get past them here, in the Core that runs on BNB Smart Chain today. You need no wallet. <Go to="/launch">Try the lane</Go>, or <Go to="/testnet">buy for real on testnet</Go>, with your wallet or a guest account.
+                Two contracts that plug into OpenFour. They run in our own copy of OpenFour on BSC testnet, where you can <Go to="/testnet">buy with a pass</Go>, from your wallet or a guest account. OpenFour has not registered them on its own. You can still <Go to="/launch">ask its live contract</Go> what it would answer, without a wallet.
               </dd>
             </div>
             <div>
@@ -276,6 +279,9 @@ function December({ index }: { index: Index }) {
           <p>We judged wallets on the first {days} days of December and then watched what they bought after that. This is why the launch lane opens for patience and not for profit.</p>
         </div>
         <Bars gone says="gone within ten minutes" rows={[['Wallets with three wins', winners.gone, winners.buys], ['Everyone', everyone.gone, everyone.buys], ['Wallets with steady hands', steady.gone, steady.buys]]} />
+        <p className="bars-note">
+          In the first two minutes of a launch the gap is smaller. There {Math.round(percent(steady.first.gone, steady.first.buys))}% of what steady hands bought was gone within ten minutes, against {Math.round(percent(everyone.first.gone, everyone.first.buys))}% for everyone. The {Math.round(percent(steady.first.gone, steady.first.buys))}% comes from only {number(steady.first.buys)} buys by {number(steady.first.wallets)} wallets.
+        </p>
       </div>
     </section>
   );

@@ -47,9 +47,10 @@ export async function deployPasses(client: Client) {
   return { verifier, poseidon, passes: await deploy(client, 'Passes', [verifier], { PoseidonT3: poseidon }) };
 }
 
-/** The standard bonding launch with one module swapped and one added. */
-export async function register(client: Client, openfour: OpenFour, presetId = BigInt(Date.now())) {
-  const [trade, data, validator] = [await deploy(client, 'LaneTradeModule'), await deploy(client, 'LaneDataModule'), await deploy(client, 'LanePresetValidator')];
+/** The standard bonding launch with one module swapped and one added. A lane may last an hour, or longer for practice. */
+export async function register(client: Client, openfour: OpenFour, passes: Address, longestLane = 3600) {
+  const presetId = BigInt(Date.now());
+  const [trade, data, validator] = [await deploy(client, 'LaneTradeModule'), await deploy(client, 'LaneDataModule'), await deploy(client, 'LanePresetValidator', [passes, longestLane])];
   const upsert = async (name: string, implementation: Address, kind: number, description: string) =>
     done(client, await client.writeContract({ address: openfour.registry, abi: registryAbi, functionName: 'upsertModule', args: [id(name), implementation, kind, { moduleId: id(name), version: '1.0.0', name, description, author: client.account.address, feeShareBps: 0 }, true] }));
   await upsert('module.trade.receipts_lane', trade, 3, 'Only passes can buy in the first seconds');

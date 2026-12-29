@@ -16,7 +16,7 @@ lets the same record open the first minutes of an OpenFour launch. Read `README.
 | `src/core/card.ts`, `prove.ts`, `verify.ts` | The signed text and the link, making a card, checking one |
 | `src/core/pass.ts`, `openfour.ts` | Passes and their proof, and what the lane needs from OpenFour's Core |
 | `src/core/posts.ts` | How many wallets a fact fits when somebody posts it |
-| `src/core/words.ts` | Reads a post somebody is about to send, and counts the wallets it fits. Made for `/post` |
+| `src/core/words.ts` | Reads a post in English or Chinese and counts the wallets it fits. What it cannot read goes into `unread`, and `/post` says so. Made for `/post` |
 | `src/core/answer.ts` | What a group asked for, and why a card does not answer it |
 | `src/core/practice.ts` | The practice wallet, and on testnet the practice seats, the signer and the purse for guests. Their keys are public on purpose |
 | `src/core/circuit.json`, `key.json` | The compiled circuit and its checking key. Committed, so everybody has the same |
@@ -24,9 +24,11 @@ lets the same record open the first minutes of an OpenFour launch. Read `README.
 | `contracts/src/` | `Passes`, the two lane modules, the validator, and OpenFour's interfaces |
 | `scripts/` | Collecting, building lists, auditing, deploying, and attacking the lane |
 | `src/web/` | The site. `tokens.css` holds every colour and size, `gem.ts` the stones, `Slab.tsx` the cards |
+| `src/web/Rounds.tsx` | The table of test rounds on `/testnet`, from `docs/rounds.json` |
 | `src/web/testnet.ts`, `wallet.ts`, `guest.ts` | Everything on `/testnet` that sends a transaction, the visitor's wallet app, and the guest account for visitors without one |
 | `api/` | Two functions that store a sealed card for a short link and fill in its preview |
-| `public/lists/` | The published lists and records. Made by `npm run lists`, never edited by hand |
+| `public/lists/` | The published lists, and `records.json`, the one file every visitor loads. Made by `npm run lists`, never edited by hand |
+| `docs/rounds.json` | Every transaction of the test rounds. Written by `scripts/rounds.ts`, never edited by hand |
 | `public/example.txt`, `samples.txt` | The example card and six practice cards for `/groups`. Also made by `npm run lists` |
 | `public/zk/` | Setup points and the Semaphore files, so that no other host is asked for them |
 
@@ -47,6 +49,8 @@ npm run holding                # the balances behind every buy
 npm run lists                  # lists, records, the example card and the six samples
 npm run audit                  # 25 random buys against the chain. With a root: rebuild that list
 npm run check -- <link>        # check a card in the terminal
+node scripts/leak.ts           # what the host could tell before all visitors loaded the same file
+npm run rounds                 # read every transaction of the test rounds back from BSC testnet. Needs no key
 
 npm run compile                # the circuit, after a change in circuit/
 npm run deploy                 # src/web/testnet.json: our lane on BSC testnet, for /testnet. Costs testnet BNB
@@ -56,6 +60,8 @@ npm run deploy                 # src/web/testnet.json: our lane on BSC testnet, 
 
 - **The wallet stays in the tab.** The address, the public key and the signature never leave `prove()`. Never log them,
   store them, or put them in a request, a URL or an error message.
+- **Same requests for everybody.** Until a card is stored, the site must ask for the same files whichever wallet a visitor
+  looks up. No file per wallet, per prefix or per picked card: the host can tell people apart by them.
 - **No other host.** Making and checking a card talks to this site only. The Content-Security-Policy in `vercel.json`
   enforces it. The exceptions are the two BSC nodes in `src/web/lane.json` and
   `src/web/testnet.json`, for `/launch` and `/testnet`. A test compares them.

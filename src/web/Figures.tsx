@@ -3,7 +3,7 @@ import { number, percent } from './data.ts';
 
 /** Everything that could give a holder away, and who gets to see it. */
 const SEES = [
-  ['Which wallet is yours', 'No', 'No, only which of 256 files you opened', 'No'],
+  ['Which wallet is yours', 'No', 'No, everyone loads the same file', 'No'],
   ['What the card says', 'Yes, that is what it is for', 'Yes, if you use the short link', 'No, a card is not a transaction'],
   ['Your internet address', 'No', 'Yes, like any site you open', 'No, but the node your wallet app uses does'],
   ['That you took a launch pass', 'Yes', 'Yes', 'Yes, taking one is a public transaction'],

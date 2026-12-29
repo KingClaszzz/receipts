@@ -2,9 +2,9 @@
 //   <root>.json  one list: its rule and its wallets, named after its Merkle root
 //   index.json   which lists exist, how big they are, and the numbers of the season
 //   trades.json  the month's trades with a number in place of each address, for counting whom a post fits
-//   w/<xx>.json  what each wallet did, in 256 files by the first two characters of the address, so that looking a
-//                wallet up tells the host two characters and not the wallet
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+//   records.json what each wallet did and which lists it is on, in one file that everybody loads, so that looking a
+//                wallet up tells the host nothing
+import { writeFileSync } from 'node:fs';
 import { toHex } from 'viem';
 import { ALL, byWallet, CLAIMS, FLOOR, listFor, multiple, ONE_LAUNCH, twins, type Claim } from '../src/core/claims.ts';
 import { listTree } from '../src/core/pass.ts';
@@ -14,6 +14,7 @@ import { HOLDS, type Position } from '../src/core/record.ts';
 import { SEASON } from '../src/core/season.ts';
 import { order, tree } from '../src/core/tree.ts';
 import { tradesOf } from '../src/core/words.ts';
+import type { Records } from '../src/web/data.ts';
 import { contracts, coverage, LISTS, record } from './store.ts';
 import { RECORD_DAYS, rush, study } from './study.ts';
 
@@ -38,8 +39,6 @@ const time = async (block: number) => {
 };
 
 // Lists of an earlier cut stay where they are. Cards were made with them, and those have to check out later too.
-rmSync(`${LISTS}/w`, { recursive: true, force: true });
-mkdirSync(`${LISTS}/w`, { recursive: true });
 const cut = { from, to, time: await time(to) };
 
 type Entry = readonly [root: string, size: number];
@@ -103,27 +102,23 @@ const index = {
 writeFileSync(`${LISTS}/index.json`, JSON.stringify(index));
 writeFileSync(`${LISTS}/trades.json`, JSON.stringify(tradesOf(wallets))); // for the page that reads a post
 
-// What each wallet did, and which lists it is on. Launch names are repeated per file, so one file is all a look-up needs.
+// What each wallet did, and which lists it is on.
 const on = new Map<string, [claim: Claim, token: string][]>();
 for (const g of groups) if (lists[g.token]?.[g.claim]) for (const w of g.wallets) if (!code.has(w)) on.set(w, [...(on.get(w) ?? []), [g.claim, g.token]]);
-const shards = Map.groupBy(wallets, ([wallet]) => wallet.slice(2, 4));
-for (let i = 0; i < 256; i++) {
-  const key = i.toString(16).padStart(2, '0');
-  const at = new Map<string, number>();
-  const tokens: [token: string, symbol: string, name: string, graduated: 0 | 1][] = [];
-  const people: Record<string, unknown> = {};
-  for (const [wallet, ps] of shards.get(key) ?? []) {
-    const rows = ps.map((p) => {
-      const l = p.launch;
-      if (!at.has(l.token)) at.set(l.token, tokens.push([l.token, l.symbol, l.name, l.graduated ? 1 : 0]) - 1);
-      return [at.get(l.token), p.first, p.rank, multiple(p), ...[0, 1, 2, 3].map((k) => p.kept[k] ?? null)];
-    });
-    const mine = on.get(wallet) ?? [];
-    const said = mine.filter(([, token]) => token === ALL).map(([claim]) => { const { fits, tokens } = post(wallet, claim); return [claim, fits, ...tokens.map((t) => at.get(t))]; });
-    people[wallet] = { rows, on: mine.map(([claim, token]) => (token === ALL ? [claim] : [claim, at.get(token)])), said: said.length ? said : undefined, twin: same.has(wallet) || undefined };
-  }
-  writeFileSync(`${LISTS}/w/${key}.json`, JSON.stringify({ tokens, wallets: people }));
-}
+const at = new Map<string, number>();
+const tokens: Records['tokens'] = [];
+const people: Records['wallets'] = [...wallets].map(([wallet, ps]) => {
+  const trades = ps.flatMap((p) => {
+    const l = p.launch, times = multiple(p), short = Number(times.toFixed(4));
+    if (!at.has(l.token)) at.set(l.token, tokens.push([l.token, l.symbol, l.name, l.graduated ? 1 : 0]) - 1);
+    if (times > 1 !== short > 1 || times >= 2 !== short >= 2) throw new Error('Four decimals are not enough to tell a win or a double.');
+    return [at.get(l.token)!, p.first - from, p.rank, short, ...[0, 1, 2, 3].map((k) => p.kept[k] ?? null)];
+  });
+  const mine = on.get(wallet) ?? [];
+  const said = mine.filter(([, token]) => token === ALL).map(([claim]): Records['wallets'][number][3][number] => { const { fits, tokens } = post(wallet, claim); return [claim, fits, ...tokens.map((t) => at.get(t)!)]; });
+  return [wallet, trades, mine.map(([claim, token]) => (token === ALL ? [claim] : [claim, at.get(token)!])), said, same.has(wallet) ? 1 : 0];
+});
+writeFileSync(`${LISTS}/records.json`, JSON.stringify({ from, tokens, wallets: people } satisfies Records));
 console.log(`${SEASON.name}, cut at block ${to}: ${launches.size} launches, ${positions.length} real buys by ${wallets.size} wallets (${same.size} twins, ${code.size} contracts left out)`);
 for (const [token, made] of Object.entries(lists)) console.log(token === ALL ? 'every launch' : launches.get(token)!.symbol, Object.entries(made).map(([c, [, n]]) => `${c} ${n}`).join(', '));
 

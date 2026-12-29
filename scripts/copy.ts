@@ -40,12 +40,12 @@ export async function wait(seconds: number) {
 }
 
 /** What OpenFour would do: add our two modules and the preset. And on this copy, let us sign our own create requests. */
-export async function addLane() {
+export async function addLane(longestLane?: number) {
   assert.equal(await copy.getChainId(), bsc.id);
   const { passes } = await deployPasses(me);
   const boss = await as(await copy.readContract({ address: openfour.registry, abi, functionName: 'owner' }));
   const theirs = createWalletClient({ account: boss, ...quick }).extend(publicActions) as unknown as Client;
-  const lane = { passes, ...(await register(theirs, openfour)) };
+  const lane = { passes, ...(await register(theirs, openfour, passes, longestLane)) };
   await done(theirs, await theirs.writeContract({ address: openfour.core, abi, functionName: 'setSigner', args: [me.account.address] }));
   return lane;
 }

@@ -4,7 +4,7 @@ import { toHex } from 'viem';
 import type { Request } from '../core/answer.ts';
 import { ALL, CLAIMS, type Claim } from '../core/claims.ts';
 import { PRACTICE, PRACTICE_ON } from '../core/practice.ts';
-import { tree } from '../core/tree.ts';
+import { order, tree } from '../core/tree.ts';
 import type { Trades } from '../core/words.ts';
 
 const BASE: string = import.meta.env.VITE_LISTS ?? '/lists';
@@ -83,22 +83,41 @@ export type Trade = { symbol: string; name: string; token?: string; graduated: b
 export type OnList = { claim: Claim; token: string; symbol?: string };
 export type WalletRecord = { address: string; practice?: true; twin?: true; trades: Trade[]; on: OnList[]; said: Said[] };
 
-type Shard = { tokens: [token: string, symbol: string, name: string, graduated: 0 | 1][]; wallets: Record<string, { rows: [number, number, number, number, ...(number | null)[]][]; on: [Claim, number?][]; said?: [Claim, fits: number, ...tokens: number[]][]; twin?: true }> };
+/** Every wallet of the month in one file: its address, eight numbers for each trade, the lists it is on, what a post would give away. */
+export type Records = { from: number; tokens: [token: string, symbol: string, name: string, graduated: 0 | 1][]; wallets: [address: string, trades: (number | null)[], on: [Claim, number?][], said: [Claim, fits: number, ...tokens: number[]][], twin: 0 | 1][] };
+let records: Promise<Records> | undefined;
+/**
+ * Everybody loads the same file, and nothing after it until a card is stored. Which file a visitor asks for would say
+ * something about the wallet: 256 smaller ones, together with the lists, were enough to tell four in ten apart.
+ */
+export const getRecords = (): Promise<Records> => (records ??= json(`${BASE}/records.json`).catch((e) => ((records = undefined), Promise.reject(e))));
 
-/** What a wallet did this season. The file is shared by every address with the same first two characters. */
+/** What a wallet did this season. */
 export async function getRecord(address: string): Promise<WalletRecord> {
   const at = address.toLowerCase();
+  const { from, tokens, wallets } = await getRecords();
   if (at === PRACTICE.address.toLowerCase()) return practiceRecord;
-  const { tokens, wallets }: Shard = await json(`${BASE}/w/${at.slice(2, 4)}.json`);
-  const me = wallets[at];
-  const trades: Trade[] = (me?.rows ?? []).map(([t, first, rank, times, ...kept]) => ({ token: tokens[t][0], symbol: tokens[t][1], name: tokens[t][2], graduated: !!tokens[t][3], first, rank, times, kept }));
+  const [, rows, on, said, twin] = wallets.find(([wallet]) => wallet === at) ?? [at, [], [], [], 0];
+  const trades: Trade[] = [];
+  for (let i = 0; i < rows.length; i += 8) {
+    const [t, first, rank, times, ...kept] = rows.slice(i, i + 8) as [number, number, number, number, ...(number | null)[]];
+    trades.push({ token: tokens[t][0], symbol: tokens[t][1], name: tokens[t][2], graduated: !!tokens[t][3], first: from + first, rank, times, kept });
+  }
   return {
     address: at,
-    twin: me?.twin,
+    twin: twin ? true : undefined,
     trades,
-    said: (me?.said ?? []).map(([claim, fits, ...ts]) => ({ claim, fits, about: ts.map((t) => trades.find((trade) => trade.token === tokens[t][0])!) })),
-    on: (me?.on ?? []).map(([claim, t]) => (t === undefined ? { claim, token: ALL } : { claim, token: tokens[t][0], symbol: tokens[t][1] })),
+    said: said.map(([claim, fits, ...ts]) => ({ claim, fits, about: ts.map((t) => trades.find((trade) => trade.token === tokens[t][0])!) })),
+    on: on.map(([claim, t]) => (t === undefined ? { claim, token: ALL } : { claim, token: tokens[t][0], symbol: tokens[t][1] })),
   };
+}
+
+/** The wallets on a list, from the same file, so that the host does not learn which list was needed. */
+export async function membersOf({ claim, token }: Pick<OnList, 'claim' | 'token'>, practice?: boolean): Promise<string[]> {
+  const { tokens, wallets } = await getRecords();
+  const at = token === ALL ? undefined : tokens.findIndex((t) => t[0] === token);
+  const on = wallets.filter(([, , lists]) => lists.some(([c, t]) => c === claim && t === at)).map(([wallet]) => wallet);
+  return order(practice ? [...on, PRACTICE.address.toLowerCase()] : on);
 }
 
 export const getPractice = () => practiceRecord;

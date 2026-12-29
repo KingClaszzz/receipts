@@ -2,7 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { formatEther, isAddress, type Address, type Hex } from 'viem';
 import { refusal } from '../core/openfour.ts';
 import { Go } from './App.tsx';
-import { number, short, trim } from './data.ts';
+import { PASSES } from '../core/practice.ts';
+import { number, REPO, short, trim } from './data.ts';
+import { bought, refused, Rounds, rounds } from './Rounds.tsx';
 import { WHY } from './why.ts';
 import { buy, client, getCrowd, holds, launchAt, net, onList, practicePass, readyAt, sell, show, signPass, takePass, type Crowd, type Launch } from './testnet.ts';
 import { guest, leaveGuest, openGuest, switchGuest } from './guest.ts';
@@ -43,6 +45,8 @@ export default function Testnet() {
   const [now, setNow] = useState(() => Date.now() / 1000);
 
   const token = wanted();
+  /** The secrets of the practice passes are public, so anybody can rule those out. */
+  const hidden = crowd && Math.max(0, crowd.rested - PASSES);
   const resting = mine?.ready && mine.ready > now ? mine.ready : null;
   const look = async () => {
     const [l, c] = await Promise.all([launchAt(token), getCrowd()]);
@@ -111,7 +115,7 @@ export default function Testnet() {
     const { hash, done } = await buy(me, it, amount, proof);
     say('Waiting for the chain.');
     await done(hash);
-    note(hash, `${short(me)} bought ${tokens(amount)} ${trim(it.symbol)}`, among ? `it held one of ${among} passes, and not which one` : 'an ordinary buy, because the lane was over');
+    note(hash, `${short(me)} bought ${tokens(amount)} ${trim(it.symbol)}`, !among ? 'an ordinary buy, because the lane was over' : which === 'mine' ? `one of ${among - PASSES} private passes bought, and not which one` : 'a practice pass bought. Its secret is public, so anyone can tell which one');
     return { text: `Bought ${tokens(amount)} ${trim(it.symbol)}.` };
   });
 
@@ -136,6 +140,10 @@ export default function Testnet() {
     say(`${asks('sign')} The signature is the secret half of your pass.`);
     const secret = mine?.secret ?? (await signPass(me));
     if (await findPass(secret)) return { text: 'You had taken this pass already.' };
+    if (!guest()) {
+      say(`${asks('sign the same text again')} This checks that your wallet can bring the pass back.`);
+      if ((await signPass(me)) !== secret) return { text: 'This wallet signs the same text differently each time, so it could never find its pass again. Use another wallet, or a guest account.', bad: true };
+    }
     const hash = await takePass(me, secret, (text) => say(text));
     note(hash, listed ? `${short(me)} took a pass` : 'A practice seat took a pass for you', listed ? 'this wallet has a pass' : `${short(me)} paid the fee of this seat`);
     await findPass(secret);
@@ -148,7 +156,7 @@ export default function Testnet() {
         <div className="wrap start">
           <div className="wanted">
             <h1>{launch ? 'The testnet did not answer.' : 'No lane at this address.'}</h1>
-            <p className="lead">{launch ? 'Public nodes are sometimes busy. Reload the page in a moment.' : 'There is no launch with our lane there on BSC testnet.'}</p>
+            <p className="lead">{launch ? 'Public nodes are sometimes busy. Reload the page in a moment.' : 'No launch there on BSC testnet uses our lane, our passes and our list.'}</p>
             <p>{launch ? <Go to="/launch">Try the lane without a wallet</Go> : <a href="/testnet">Open the practice launch</a>}</p>
           </div>
         </div>
@@ -221,8 +229,8 @@ export default function Testnet() {
                 <dd>{it ? `${Number(it.maxPerPass / ONE) / 1e6}M` : '…'}</dd>
               </div>
               <div>
-                <dt>Passes to hide among</dt>
-                <dd>{crowd ? crowd.rested : '…'}</dd>
+                <dt>Private passes</dt>
+                <dd>{hidden ?? '…'}</dd>
               </div>
               <div>
                 <dt>Bought with one</dt>
@@ -244,6 +252,7 @@ export default function Testnet() {
                   </button>
                 ))}
               </div>
+              <p className="small">A practice pass opens the door, but its secret is public, so it hides nobody. Your own pass is one of the private ones. {number(rounds[0].buys.length)} of those are ours, from the test rounds below, so they do not hide you from us.</p>
             </fieldset>
             <fieldset>
               <legend>How many tokens?</legend>
@@ -276,9 +285,9 @@ export default function Testnet() {
                 : 'A pass belongs to a wallet that had steady hands in December. If yours did not, take one of the practice seats that we put on the list for this. The seat’s key is public, but the pass is made with your signature, so only you can use it.'}
             </p>
             <ol className="steps">
-              <li>Sign. The signature is the secret half of the pass and stays in this tab.</li>
+              <li>{asGuest ? 'Sign.' : 'Sign twice, so that we know your wallet can do it again.'} The signature is the secret half of the pass and stays in this tab.</li>
               <li>{listed ? 'Take the pass. Everyone can see that this wallet has one.' : 'Send the seat its network fee, less than 0.001 test BNB. It takes the pass for you.'}</li>
-              <li>Wait an hour. {asGuest ? 'Then switch to your other guest account and buy.' : 'Then switch your wallet app to another account that has test BNB of its own, and buy.'} Nobody can tell which pass it was.</li>
+              <li>Wait an hour. {asGuest ? 'Then switch to your other guest account and buy.' : 'Then switch your wallet app to another account that has test BNB of its own, and buy.'} The chain shows that one of the private passes bought{hidden ? `, now ${hidden}` : ''}, and not which.</li>
             </ol>
             <div className="actions">
               <button type="button" className="btn" disabled={!me || !!busy || !!mine?.ready} aria-busy={busy === 'pass'} onClick={doPass}>
@@ -294,12 +303,22 @@ export default function Testnet() {
               Set the length, the limit and the smallest crowd in the <Go to="/launch#plan">lane planner</Go>, and create the launch there. Every pass works once in each launch, so in a new one all of them are fresh.
             </p>
           </div>
+
+          <div className="bench" id="rounds">
+            <h2 className="h3">
+              {number(bought)} buys let in, {number(refused)} refused.
+            </h2>
+            <p>
+              We opened {rounds.length} launches with a lane of ten minutes. In each of them our private passes bought from wallets that had never sent a transaction, while a bot tried to get in. Traders and bot are all ours. The transactions are on the chain, and <a href={`${REPO}/blob/main/docs/rounds.json`}>every one is listed</a>, so <code>npm run rounds</code> can read them back.
+            </p>
+            <Rounds />
+          </div>
         </div>
 
         <div className="desk-side">
           <div className="seal">
             <div className="seal-stand stand">
-              <Pass name={which === 'mine' ? 'Your pass' : which === 'practice' ? 'Practice pass' : 'No pass'} crowd={crowd?.rested} state={which === 'none' ? 'none' : resting && which === 'mine' ? 'resting' : 'ready'} foot={which === 'none' ? '' : which === 'mine' && resting ? `Rests until ${clock(resting)}` : 'Buys once in each launch'} />
+              <Pass name={which === 'mine' ? 'Your pass' : which === 'practice' ? 'Practice pass' : 'No pass'} crowd={which === 'mine' ? hidden : undefined} state={which === 'none' ? 'none' : resting && which === 'mine' ? 'resting' : 'ready'} foot={which === 'none' ? '' : which === 'mine' && resting ? `Rests until ${clock(resting)}` : 'Buys once in each launch'} />
             </div>
             <h2 className="h3">What you sent, and what it shows</h2>
             {sent.length ? (
@@ -327,7 +346,7 @@ export default function Testnet() {
                 .
               </p>
             ) : null}
-            <p className="small">The public node that this page asks can see both of your accounts. {asGuest ? 'On the chain, every guest account is filled from the same purse, so that link says nothing about which two are yours. When they were filled can be a hint.' : 'The chain cannot tie them together.'}</p>
+            <p className="small">The public node that this page asks can see both of your accounts. {asGuest ? 'On the chain, every guest account is filled from the same purse, so that link says nothing about which two are yours. When they were filled can be a hint.' : 'The chain does not tie them together, unless one of them paid the other.'}</p>
             <p className="small">
               The published code of <a href={`${SOURCES}/${net.passes}`}>Passes</a> and <a href={`${SOURCES}/${net.lane.trade}`}>the lane</a>, and <a href={`${net.explorer}/address/${net.core}`}>our copy of OpenFour</a>. OpenFour’s own site signs every launch. On this copy the signer’s key is public, so that anyone can create one.
             </p>
@@ -348,9 +367,7 @@ function Pass({ name, crowd, state, foot }: { name: string; crowd?: number; stat
           {state === 'none' ? (
             <p>The lane refuses you</p>
           ) : (
-            <p>
-              One of <span className="display">{crowd ?? '…'}</span>
-            </p>
+            <p>{crowd === undefined ? 'Its secret is public' : <>One of <span className="display">{crowd}</span></>}</p>
           )}
           <i>{foot}</i>
         </div>

@@ -25,7 +25,7 @@ No wallet and no funds are needed for any of this.
 2. **Check a card.** On [`/check`](https://receipts-lime-xi.vercel.app/check), press *Check the example* and then *Check a forged copy*. The copy has another name
    written on it, and the proof notices.
 3. **Make a card.** On [`/cards`](https://receipts-lime-xi.vercel.app/cards), press *Use the practice wallet*, pick a card and press *Seal the practice card*. The
-   proof is made in your own tab, in about five seconds on a laptop. Further down, the page counts how many wallets a
+   proof is made in your own tab, in 5 to 15 seconds on a laptop. The first one takes longest. Further down, the page counts how many wallets a
    post about the same trades would point at, and how far several cards together narrow the crowd.
 4. **Let people into a group.** On [`/groups`](https://receipts-lime-xi.vercel.app/groups), press *Try it with six sample cards*. Two can come in. The page says why
    the other four cannot.
@@ -121,7 +121,7 @@ patience opens the lane. `npm run lists` prints every number in this section.
 
 | | People you show it to | This site | Anyone reading the chain |
 | --- | --- | --- | --- |
-| Which wallet is yours | No | No. It sees which of 256 record files you opened | No |
+| Which wallet is yours | No | No. Everyone loads the same file | No |
 | What the card says | Yes | Yes, if you use the short link | No, a card is not a transaction |
 | A post you try on `/post` | No, until you send it | No. It sees that you loaded the month's trades | No |
 | Your internet address | No | Yes, like any site | No, but the node behind your wallet app sees it |
@@ -186,7 +186,7 @@ with a pass and three that the lane refused.
 | `Passes` | [0xcc642bb59aef467eb0e111bf013725acb510d08c](https://repo.sourcify.dev/97/0xcc642bb59aef467eb0e111bf013725acb510d08c) |
 | `LaneTradeModule` | [0x61b2f1b5e13a9770673b9d29af2bac9f48764702](https://repo.sourcify.dev/97/0x61b2f1b5e13a9770673b9d29af2bac9f48764702) |
 | `LaneDataModule` | [0x30b1398d33566ab5bec19b7f8ecfd0664892cdcf](https://repo.sourcify.dev/97/0x30b1398d33566ab5bec19b7f8ecfd0664892cdcf) |
-| `LanePresetValidator` | [0x83e47b9a9681a707a81622cbee6f97cbe1399d26](https://repo.sourcify.dev/97/0x83e47b9a9681a707a81622cbee6f97cbe1399d26) |
+| `LanePresetValidator` | [0x86bdfb183b89959135fab558687a85becca207c9](https://repo.sourcify.dev/97/0x86bdfb183b89959135fab558687a85becca207c9) |
 
 Sourcify compiled the sources of all four, and the two libraries they use, and got exactly the code that is on the chain.
 
@@ -199,7 +199,8 @@ Sourcify compiled the sources of all four, and the two libraries they use, and g
 - **The signer.** OpenFour's site signs every launch before Core accepts it. On our copy the signer's key is public, so
   that anyone can create a launch.
 - **Who sees what.** The page asks a public testnet node about your address, so that node can see both of your accounts if
-  you use them in one browser. The chain shows only that a new wallet held one of the passes. All guest accounts are
+  you use them in one browser. The chain shows only that a new wallet held one of the passes, unless it was
+  a practice pass, whose secret is public. All guest accounts are
   filled from one purse, so a guest can be recognised as a guest.
 
 `node scripts/deploy.ts` sets all of this up, and the top of [the script](scripts/deploy.ts) says what it needs.
@@ -212,7 +213,7 @@ The lane is OpenFour's standard bonding launch with one module swapped and one a
 | --- | --- | --- |
 | [`LaneTradeModule`](contracts/src/LaneTradeModule.sol) | Trade | While the lane is open, `evaluate` reads a 320-byte proof from the last argument of `buy`. A good pass may buy up to a limit. Anything else is refused with a reason. Selling is never restricted |
 | [`LaneDataModule`](contracts/src/LaneDataModule.sol) | Custom data | Marks the pass as used in the same transaction |
-| [`LanePresetValidator`](contracts/src/LanePresetValidator.sol) | Validator | Refuses a launch whose settings would let a few passes buy the whole sale |
+| [`LanePresetValidator`](contracts/src/LanePresetValidator.sol) | Validator | Refuses another `Passes` contract, a lane longer than the most it was deployed with, and a limit at which fewer passes than the smallest crowd could buy the whole sale |
 | [`Passes`](contracts/src/Passes.sol) | None | Stands alone. Any other contract can use it too |
 
 A creator sets five values: the `Passes` contract, the list, the length of the lane, the most tokens one pass can buy,
@@ -223,7 +224,7 @@ needs a pass as well.
 The lane is closed to strangers and not merely cheaper for regulars, because OpenFour caps what a module can add to the
 fee at 10%, and a module cannot waive the anti-sniper surcharge.
 
-In OpenFour's mainnet Core, on a local copy, a buy with a pass used 801,596 gas and one after the lane 517,048. At 0.05
+In OpenFour's mainnet Core, on a local copy, a buy with a pass used about 801,600 gas and one after the lane 517,048. At 0.05
 gwei that is 0.00004 BNB against 0.00003.
 
 ### The door on /launch
@@ -323,15 +324,15 @@ npm run audit -- <root>     # prints both roots, and any wallet that was added o
 
 | What | Command | Result |
 | --- | --- | --- |
-| Rules, tree, reading a post, proofs, cheating with cards, passes | `npm test` | 35 of 35 |
+| Rules, tree, reading a post, proofs, cheating with cards, passes | `npm test` | 41 of 41 |
 | The lane against OpenFour's real contracts, on a local fork of BSC testnet | `npm run test:openfour` | 6 of 6 |
 | The lane inside OpenFour's mainnet Core and Registry, on a local copy of BNB Smart Chain | `npm run test:mainnet` | 2 of 2. All 288 wallets on the list took a pass, 10 new wallets bought with one, 40 other tries were refused |
 | Getting past the lane in OpenFour's live mainnet Core, as read-only calls: no proof, random bytes, a copied proof, a bent proof, another launch, a made-up crowd, a used pass, too much | `npm run attack` | All 120 tries of a bot were refused, and all 20 regulars got in |
-| The lane on BSC testnet, with real transactions | Links on [`/testnet`](https://receipts-lime-xi.vercel.app/testnet) | One buy with a pass went through. No pass, a wrong proof and a used pass were refused |
+| The lane on BSC testnet, in three launches with real transactions | `npm run rounds` | 90 buys with a private pass from 90 new wallets went through. 105 other tries were refused: no pass, a copied proof, one for another launch, too much, a used pass. The traders and the bot are ours |
 | Published records against the chain | `npm run audit` | 25 of 25 random buys match |
 | Steady hands, rebuilt from the stored events | `npm run audit -- <root>` | The same 288 wallets and the same root |
 
-`npm test` and the build run on GitHub Actions for every push, and the audit runs once a day.
+`npm test` and the build run on GitHub Actions for every push, and the audit is scheduled there once a day.
 
 ## Threat model
 
@@ -346,6 +347,8 @@ npm run audit -- <root>     # prints both roots, and any wallet that was added o
 | Use a pass twice, or on two wallets | One pass gives one number for each launch, whoever uses it, and the lane remembers it |
 | Copy a waiting request for a pass | The copier has used up their own pass. The secret behind the copied one is still yours, and it works |
 | Fill the lane with new wallets | A new wallet is not on the list. The list was fixed before the launch |
+| Open a lane for friends, with passes of their own | The preset accepts one `Passes` contract and a longest lane, both fixed when it is deployed: an hour is what we suggest for mainnet, and our testnet copy has 150 days for the practice launch. A creator can still name a list of their own wallets. The list is stored in the launch, and our pages show only launches with a list we publish |
+| Take a pass with a wallet that never signs the same way twice | The page asks for the signature twice before it takes the pass, and stops if they differ |
 | Name a launch like a known one | The check page shows the launch's full address and says to compare it |
 
 What this does not protect you from:
@@ -357,12 +360,21 @@ What this does not protect you from:
 - **Timing and money trails.** A pass has to rest for an hour, so a pass taken at 12:00 cannot be matched with a buy at
   12:01. Funding the new wallet from the listed one undoes all of it, and so does using both in one wallet app whose node
   logs its users.
-- **This site's host.** It sees your internet address, which of 256 record files you open and which list you load. The
-  short link stores the card with us. The long link carries the whole proof and stores nothing.
+- **This site's host.** It sees your internet address and which pages you open. It cannot tell which wallet you look up
+  or which card you make, because everybody loads the same file and the rest happens in the tab. That ends when you share
+  the card or open its check page: the short link and the picture store the card with us, and the check page loads the
+  list of that card. The long link carries the whole proof and stores nothing.
 - **Phishing.** A page that gets you to sign the same text learns your wallet and can make that one card. For a pass the
   signature is the secret itself. Both texts say so.
 - **Lent or sold passes.** A pass is a secret, and secrets can be shared. One buy per launch, up to a limit, keeps the
   damage small.
+
+**A leak we found in our own site.** Until 28 December the records were in 256 files, by the first two characters of the
+address, and a card loaded the list it needed. Each request looked harmless. Together, the files that one visit opened
+fitted a single wallet for 1,932 of the 4,563 wallets on our lists (42%), and for 180 of the 288 with steady hands. Now
+there is one file for everybody, a little over 1 MB compressed. The browser finds the wallet in it and builds the list of
+a card from it. `node scripts/leak.ts` prints these numbers. A proof can only be made if that list has the published root,
+and [a test](test/claims.test.ts) checks every list we publish.
 
 **Why a pass has a public step and a card does not.** A normal wallet signature contains a random number, so one wallet
 can sign the same text in many ways ([there is a test for it](test/passes.test.ts)). Nothing in it can serve as a "used"
@@ -371,8 +383,9 @@ promise, so the wallet registers a secret once, in public, and only the link bet
 
 ## Limits
 
-- `/post` reads launches, results, times held and places in the queue, in English. It does not read amounts of money,
-  dates or pictures. Those narrow the crowd further, so the real number can be smaller than the one it shows.
+- `/post` reads launches, results, times held and places in the queue, in English and Chinese. It does not count amounts
+  of money, dates or addresses. When it sees one it names it, and says that the real crowd is smaller. It reads fixed
+  patterns, so it can miss a detail that is put in another way. It cannot see pictures.
 - A card shows which side of a line a wallet was on. It shows no amounts, and a small trade that doubled is a double.
 - It proves control of a wallet, not a person. Somebody with two wallets can make two cards. We drop wallets that bought
   exactly the same launches, and a careful person gets past that.
@@ -382,6 +395,9 @@ promise, so the wallet registers a secret once, in public, and only the link bet
 - Profit counts sales in the wallet's own name on the curve. Sales through a bot's contract name the bot and are not
   counted, so some winners are missing. Trades after graduation are not read.
 - Contract wallets cannot sign for a card.
+- A lane needs its crowd first. At least 10 of the 288 wallets have to take a pass an hour before a launch, and nobody has
+  done that on mainnet. One pass serves every launch that uses the list, so the crowd grows with each of them, but the
+  list of a new month starts from zero.
 - The contracts have not been audited, and the lane has not been used on mainnet.
 - The setup points and keys behind both proof systems come from the public ceremonies of Aztec and Semaphore. If all
   their participants worked together, proofs could be forged.
@@ -406,8 +422,9 @@ promise, so the wallet registers a secret once, in public, and only the link bet
   card". The practice launch, its 25 passes and its one buy were made by us on a local copy of BNB Smart Chain, and they
   exist only inside the calls that `/launch` makes. The six sample cards on `/groups` are practice cards with real proofs,
   and one of them is forged on purpose. The names on the landing page, such as @kai, are examples.
-- **On testnet:** the transactions on `/testnet` are real, and test BNB has no value. The copy of OpenFour, the practice seats,
-  the purse for guests and the first launch there are ours.
+- **On testnet:** the transactions on `/testnet` are real, and test BNB has no value. The copy of OpenFour, the practice
+  seats, the purse for guests and the first launch there are ours. So is every trader and the bot in the
+  [three test launches](docs/rounds.json).
 - **Not done:** no trader outside the project has made a card yet.
 
 ## Prior work, and what is new here
@@ -447,7 +464,7 @@ not winners should open a lane ([`scripts/study.ts`](scripts/study.ts)).
 1. The final lists for December, after the month ends. Cards made with the lists of today stay valid.
 2. Passes on mainnet, and one lane on a real OpenFour launch with a creator who wants it.
 3. An outside review of `Passes` and the lane, and then an application for the preset on OpenFour's mainnet Registry.
-4. Private lookups, so that the host does not even see which record file you open.
+4. Passes for groups. The same contract can give one seat for each wallet in a chat, with the group in place of the launch.
 
 ## Run it
 

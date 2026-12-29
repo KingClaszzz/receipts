@@ -27,7 +27,7 @@ const raw = async (method: string, ...params: unknown[]): Promise<any> => {
 };
 const { forkBlockNumber } = (await raw('hardhat_metadata')).forkedNetwork;
 
-const lane = await addLane();
+const lane = await addLane(150 * 86_400);
 const holders = Array.from({ length: PASSES }, (_, i) => passHolder(i));
 const addresses = holders.map((h) => h.address);
 const list = listTree(addresses).root;

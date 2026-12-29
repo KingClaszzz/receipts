@@ -10,6 +10,7 @@ import { pad, toEventSelector, toHex, type Hex } from 'viem';
 import { byWallet, listFor, twins, type Claim } from '../src/core/claims.ts';
 import { AFTER, HOLDS } from '../src/core/record.ts';
 import { order, tree } from '../src/core/tree.ts';
+import type { Records } from '../src/web/data.ts';
 import { contracts, coverage, LISTS, record } from './store.ts';
 
 const read = async (file: string) => (process.env.SITE ? (await fetch(`${process.env.SITE}/lists/${file}`)).json() : JSON.parse(readFileSync(`${LISTS}/${file}`, 'utf8')));
@@ -54,12 +55,12 @@ async function received(token: string, wallet: string, from: number, to: number)
 
 async function spot(wanted = 25) {
   const { season } = await read('index.json');
+  const { from, tokens, wallets }: Records = await read('records.json');
   let picked = 0, same = 0;
   const lane = async () => {
     while (picked < wanted) {
-      const { tokens, wallets } = (await read(`w/${toHex(Math.floor(Math.random() * 256), { size: 1 }).slice(2)}.json`)) as { tokens: string[][]; wallets: Record<string, { rows: number[][] }> };
-      const [wallet, { rows }] = Object.entries(wallets)[Math.floor(Math.random() * Object.keys(wallets).length)];
-      const [at, first, , , ...kept] = rows[Math.floor(Math.random() * rows.length)];
+      const [wallet, trades] = wallets[Math.floor(Math.random() * wallets.length)], pick = 8 * Math.floor((Math.random() * trades.length) / 8);
+      const [at, since, , , ...kept] = trades.slice(pick, pick + 8) as number[], first = from + since;
       const step = [2, 1, 0].find((k) => kept[k] !== null && (k === 0 || kept[k - 1] >= HOLDS)); // the last reading that was really taken
       if (step === undefined || first + AFTER[step] > season.to || picked++ >= wanted) continue;
       const token = tokens[at][0], then = first + AFTER[step], said = kept[step] >= HOLDS;

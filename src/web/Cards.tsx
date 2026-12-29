@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toHex, type Hex } from 'viem';
 import { cardId, message, NOTE_MAX, pack, type Card } from '../core/card.ts';
 import { ALL, CLAIMS, FLOOR, WINS, type Claim } from '../core/claims.ts';
 import { PRACTICE } from '../core/practice.ts';
-import { tree } from '../core/tree.ts';
 import { Go } from './App.tsx';
 import { Ledger } from './Ledger.tsx';
 import { Lookup } from './Lookup.tsx';
 import { heldHour, judged, PostTable, words } from './Posted.tsx';
 import { Raw, Slab, type Face } from './Slab.tsx';
-import { capital, cut as cutTo, getList, getRecord, handover, launchUrl, listUrl, number, readRequest, say, short, trim, useIndex, type Index, type List, type OnList, type Request, type WalletRecord } from './data.ts';
+import { capital, cut as cutTo, getRecord, getRecords, handover, launchUrl, listUrl, membersOf, number, readRequest, say, short, trim, useIndex, type Index, type OnList, type Request, type WalletRecord } from './data.ts';
 import { certOf, savePicture, seedOf, shareText, store } from './share.ts';
 import { provider } from './wallet.ts';
 import { checker, maker } from './zk.ts';
@@ -28,6 +27,7 @@ export default function Cards() {
       () => setRecord('failed'),
     );
   }
+  useEffect(() => void getRecords().catch(() => {}), []); // before an address is typed, so that its time says nothing either
   const choose = (o: OnList) => {
     setChosen(o);
     if (innerWidth < 900) document.getElementById('seal')?.scrollIntoView({ behavior: 'smooth' }); // on a phone it is below
@@ -164,7 +164,7 @@ export default function Cards() {
             </div>
           ) : null}
 
-          {record.on.length > 1 ? <Together key={record.address} record={record} rootOf={(o) => entryOf(o)?.[0]} /> : null}
+          {record.on.length > 1 ? <Together key={record.address} record={record} /> : null}
         </div>
 
         <div className="desk-side" id="seal">
@@ -244,17 +244,15 @@ function Board({ index }: { index: Index }) {
 }
 
 /** Before showing several cards under one name: how many wallets are on every one of their lists. */
-function Together({ record, rootOf }: { record: WalletRecord; rootOf: (o: OnList) => string | undefined }) {
+function Together({ record }: { record: WalletRecord }) {
   const [picked, setPicked] = useState(() => record.on.slice(0, 2));
-  const [left, setLeft] = useState<number | 'failed'>();
+  const [left, setLeft] = useState<number>();
   const toggle = (o: OnList) => setPicked((now) => (now.includes(o) ? now.filter((x) => x !== o) : [...now, o]));
   useEffect(() => {
     setLeft(undefined);
     if (!picked.length) return;
     let live = true;
-    Promise.all(picked.map((o) => getList(rootOf(o) ?? ''))).then((lists) => {
-      if (live) setLeft(lists.every((l) => l !== null) ? lists.map((l) => new Set(l.wallets)).reduce((a, b) => a.intersection(b)).size : 'failed');
-    });
+    Promise.all(picked.map((o) => membersOf(o, record.practice))).then((lists) => live && setLeft(lists.map((l) => new Set(l)).reduce((a, b) => a.intersection(b)).size));
     return () => void (live = false);
   }, [picked]);
   const few = typeof left === 'number' && left < FLOOR;
@@ -273,8 +271,6 @@ function Together({ record, rootOf }: { record: WalletRecord; rootOf: (o: OnList
       <p role="status">
         {!picked.length ? (
           'No card picked.'
-        ) : left === 'failed' ? (
-          <span className="bad">A list could not be loaded. Try again.</span>
         ) : left === undefined ? (
           'Counting.'
         ) : (
@@ -329,38 +325,41 @@ type Run = { step: 'idle' | 'sign' | 'prove' } | { step: 'done'; card: Card; sec
 // Lists and names of cards sealed in this browser, so that a second card can be checked against the first. No wallet is
 // stored, only what is on the cards anyway.
 const MADE = 'receipts.made';
-const made = (): { root: string; note: string }[] => JSON.parse(localStorage.getItem(MADE) ?? '[]');
+const made = (): { root: string; note: string; claim?: Claim; token?: string }[] => JSON.parse(localStorage.getItem(MADE) ?? '[]');
+
+/** Which list has this root. Cards sealed before 28 December were remembered by it alone. */
+function nameOf(index: Index, root: string): Pick<OnList, 'claim' | 'token'> | undefined {
+  for (const { token, lists } of [{ token: ALL, lists: index.all }, ...index.tokens]) for (const [claim, entry] of Object.entries(lists)) if (entry[0] === root) return { claim: claim as Claim, token };
+}
 
 /** Seal one card: sign, prove in this tab, then share. */
 function Seal({ index, record, on, root, size, group }: { index: Index; record: WalletRecord; on: OnList; root: string; size: number; group?: string }) {
   const [name, setName] = useState('');
   const suffix = group ? ` for ${group}` : '';
   const note = name && name + suffix;
-  const [list, setList] = useState<List | null | 'failed'>(null);
+  const [list, setList] = useState<string[] | null | 'failed'>(null);
   const [overlap, setOverlap] = useState<number>();
   const [run, setRun] = useState<Run>({ step: 'idle' });
   const [cut, setCut] = useState(1);
   const [nonce] = useState(() => toHex(crypto.getRandomValues(new Uint8Array(16))));
   const box = useRef<HTMLDivElement>(null);
   const { name: title, line } = say(on.claim, on.symbol);
+  const rule = { token: on.token, claim: on.claim, from: index.season.from };
 
   useEffect(() => {
     let live = true;
-    getList(root).then((l) => live && setList(l ?? 'failed'));
+    membersOf(on, record.practice).then((l) => live && setList(l.length === size ? l : 'failed'), () => live && setList('failed'));
     return () => void (live = false);
   }, [root]);
 
-  // Cards that a reader can tie together by their name narrow the crowd to the wallets on every one of the lists.
+  // Cards that a reader can tie together by their name narrow the crowd to the wallets on every one of the lists. A list
+  // is worked out here, never loaded, or the host would learn which card was made before. One we cannot name counts as empty.
   useEffect(() => {
     setOverlap(undefined);
     const earlier = record.practice ? [] : made().filter((m) => m.note === note && m.root !== root);
     if (!earlier.length || !list || list === 'failed') return;
     let live = true;
-    Promise.all(earlier.map((m) => getList(m.root))).then((others) => {
-      let both = new Set(list.wallets);
-      for (const o of others) if (o) both = both.intersection(new Set(o.wallets));
-      if (live) setOverlap(both.size);
-    });
+    Promise.all(earlier.map((m) => { const it = m.claim ? { claim: m.claim, token: m.token! } : nameOf(index, m.root); return it ? membersOf(it) : []; })).then((others) => live && setOverlap(others.map((l) => new Set(l)).reduce((a, b) => a.intersection(b), new Set(list)).size));
     return () => void (live = false);
   }, [list, note]);
 
@@ -380,8 +379,8 @@ function Seal({ index, record, on, root, size, group }: { index: Index; record: 
   async function seal() {
     if (!list || list === 'failed') return;
     try {
-      const rule = { token: list.token, claim: list.claim, from: list.from };
-      const text = message(toHex(tree(list.wallets, rule).root, { size: 32 }), cardId(note, nonce));
+      // The published root. If the wallets on this list gave another one, `prove` would not find the signer among them.
+      const text = message(root as Hex, cardId(note, nonce));
       let signature: Hex;
       if (record.practice) signature = await PRACTICE.signMessage({ message: text });
       else {
@@ -396,9 +395,9 @@ function Seal({ index, record, on, root, size, group }: { index: Index; record: 
       box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       const started = performance.now();
       const prove = await maker();
-      const card = await prove(list.wallets, rule, note, nonce, signature);
+      const card = await prove(list, rule, note, nonce, signature);
       if (!(await (await checker()).verify(card))) throw new Error('The proof was made but did not check out. Try again.');
-      if (!record.practice) localStorage.setItem(MADE, JSON.stringify([...made(), { root, note }]));
+      if (!record.practice) localStorage.setItem(MADE, JSON.stringify([...made(), { root, note, claim: on.claim, token: on.token }]));
       setRun({ step: 'done', card, seconds: Math.round((performance.now() - started) / 1000) });
     } catch (e) {
       const code = (e as { code?: number }).code;
@@ -454,15 +453,41 @@ function Sealed({ face, card, seconds, again }: { face: Face; card: Card; second
   const packed = useMemo(() => pack(card), [card]);
   const cert = certOf(packed);
   const short = `${location.origin}/c/${cert}`;
-  const [said, setSaid] = useState('');
+  const [said, setSaid] = useState<ReactNode>('');
   const sealed: Face = { ...face, cert, link: short };
 
   // The short link only works once the card is stored, so every way of sharing stores it first.
-  const share = (then: (link: string) => unknown) => async () => {
+  const long = `${location.origin}/check#${packed}`;
+  const share = (then: (link: string, ok: boolean) => unknown) => async () => {
     setSaid('Storing the card.');
     const ok = await store(packed);
-    await then(ok ? short : `${location.origin}/check#${packed}`);
-    if (!ok) setSaid('The short link could not be made, so this is the long one. It carries the whole proof.');
+    await then(ok ? short : long, ok);
+  };
+  // Safari and the browsers inside other apps can refuse to copy. Then the link is there to copy by hand.
+  const copy = async (link: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setSaid(done);
+    } catch {
+      setSaid(
+        <>
+          This browser did not let us copy the link. Take it from here: <input className="input" aria-label="Link to the card" readOnly value={link} onFocus={(e) => e.target.select()} />
+        </>,
+      );
+    }
+  };
+  const post = (link: string) => {
+    const url = `https://x.com/intent/post?text=${encodeURIComponent(shareText(face))}&url=${encodeURIComponent(link)}`;
+    window.open(url, '_blank', 'noopener');
+    setSaid(
+      <>
+        If X did not open, <a href={url}>open the post here</a>.
+      </>,
+    );
+  };
+  const save = async (_: string, ok: boolean) => {
+    const saved = await savePicture(sealed).then(() => true, () => false);
+    setSaid(!saved ? 'This browser could not make the picture. The link still works.' : ok ? 'Picture saved.' : 'Picture saved, but the card could not be stored, so its number leads nowhere. Send the long link with it.');
   };
   return (
     <div className="seal">
@@ -471,24 +496,29 @@ function Sealed({ face, card, seconds, again }: { face: Face; card: Card; second
       </div>
       <p>{face.practice ? 'Sealed. This is a practice card, and the check page says so too.' : `Sealed in ${seconds} seconds. Your wallet is not in it.`}</p>
       <div className="actions">
-        <button type="button" className="btn" onClick={share(async (link) => (await navigator.clipboard.writeText(link), setSaid('Link copied.')))}>
+        <button type="button" className="btn" onClick={share((link, ok) => copy(link, ok ? 'Link copied.' : 'The short link could not be made, so we copied the long one. It carries the whole proof.'))}>
           Copy the link
         </button>
-        <button type="button" className="btn btn--plain" onClick={share((link) => (window.open(`https://x.com/intent/post?text=${encodeURIComponent(shareText(face))}&url=${encodeURIComponent(link)}`, '_blank', 'noopener'), setSaid('')))}>
+        <button type="button" className="btn btn--plain" onClick={share(post)}>
           Post on X
         </button>
-        <button type="button" className="btn btn--plain" onClick={share(async () => (await savePicture(sealed), setSaid('Picture saved.')))}>
+        <button type="button" className="btn btn--plain" onClick={share(save)}>
           Save the picture
         </button>
       </div>
       <p className="small" role="status">
-        {said || 'Sharing stores the sealed card on this site, so the link can be short. The card has no wallet in it.'}
+        {said || 'These three store the sealed card on this site, so that the link can be short. The card has no wallet in it.'}
       </p>
       <p className="small">
-        <a href={`/check#${packed}`}>Check it yourself</a> or{' '}
+        To store nothing here,{' '}
+        <button type="button" className="link" onClick={() => copy(long, 'Long link copied. It carries the whole proof.')}>
+          copy the long link
+        </button>
+        . You can also <a href={`/check#${packed}`}>check it yourself</a>, and that page loads the list of this card, or{' '}
         <button type="button" className="link" onClick={again}>
           seal another
         </button>
+        .
       </p>
     </div>
   );

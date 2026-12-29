@@ -37,6 +37,7 @@
     "check": "node scripts/check.ts",
     "attack": "node scripts/attack.ts",
     "overlay": "node scripts/overlay.ts",
+    "rounds": "node scripts/rounds.ts",
     "compile": "node scripts/compile.mjs",
     "contracts": "npm --prefix contracts run compile",
     "deploy": "node scripts/deploy.ts"

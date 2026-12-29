@@ -12,7 +12,8 @@ export const PRACTICE_ON: Claim[] = ['steady', 'diamond', 'graduate', 'early', '
 
 /** The wallets of the practice launch. Their keys are public too, so the page can play all of them. */
 export const PASSES = 25;
-export const passHolder = (i: number) => privateKeyToAccount(keccak256(toHex(`receipts practice pass ${i}`)));
+export const keyOf = (i: number) => keccak256(toHex(`receipts practice pass ${i}`));
+export const passHolder = (i: number) => privateKeyToAccount(keyOf(i));
 
 /**
  * The list on testnet is the December list plus these seats, for people whose own wallet is not on it. The first PASSES

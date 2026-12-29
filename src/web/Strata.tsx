@@ -9,7 +9,7 @@ const SAYS: Record<Plate, [title: string, text: string]> = {
   label: ['The label', 'The card’s name, the month, the size of the crowd, and a name if you type one.'],
   proof: ['The proof', 'About nine kilobytes that show one of the listed wallets signed. They do not say which one.'],
   signature: ['Your signature', 'Used once, in this tab, to make the proof.'],
-  wallet: ['Your wallet', 'The site sees which of 256 record files you open, and never the address.'],
+  wallet: ['Your wallet', 'Everyone loads the same file of records, so the site never learns the address.'],
 };
 
 /** What a proof looks like to somebody reading it: noise. */

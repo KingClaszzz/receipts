@@ -50,7 +50,7 @@ const later = async (seconds: number) => (await fork.increaseTime({ seconds }), 
 
 before(async () => {
   const { passes } = await deployPasses(owner);
-  lane = { passes, ...(await register(owner, openfour)) };
+  lane = { passes, ...(await register(owner, openfour, passes)) };
   for (const [i, wallet] of members.entries()) {
     const account = await fund(wallet);
     await fork.waitForTransactionReceipt({ hash: await fork.writeContract({ address: passes, abi, functionName: 'take', args: [BigInt(list), commitmentOf(secret(i)), listTree(members, wallet).path!], account }) });
@@ -122,6 +122,9 @@ test('a launch cannot be created with a lane that protects nobody', async () => 
   const create = (o: Partial<LaunchOptions>) => createLaunch(owner, openfour, lane, { ...options, ...o });
   await assert.rejects(create({ minCrowd: 9 }), /crowd too small/);
   await assert.rejects(create({ maxPerPass: parseEther('80000000') }), /too much for one pass/, 'twelve passes could buy more than the sale');
+  await assert.rejects(create({ laneSeconds: 3601 }), /too long/);
+  const { passes } = await deployPasses(owner);
+  await assert.rejects(createLaunch(owner, openfour, { ...lane, passes }, options), /unknown passes contract/, 'passes from a contract of the creator’s own');
   await assert.rejects(create({ firstBuy: parseEther('0.01') }), /CoreErrTradeRejected|LaneNeedsPass/, 'no head start for the creator');
 });
 

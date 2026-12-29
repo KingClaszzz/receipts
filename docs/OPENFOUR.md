@@ -29,9 +29,9 @@ All other module parameters are empty, except those of Bonding V1.
 
 | Field | Type | Allowed |
 | --- | --- | --- |
-| `passes` | `address` | A contract |
+| `passes` | `address` | The `Passes` contract that the validator was deployed with |
 | `list` | `uint256` | Not zero. The Merkle root of the wallets that can take a pass |
-| `laneSeconds` | `uint256` | Not zero |
+| `laneSeconds` | `uint256` | Not zero, and at most `longestLane` of the validator. We suggest 3,600 for mainnet. On our testnet copy it is 150 days, for the practice launch |
 | `maxPerPass` | `uint256` | Not zero, and at most `saleAmount / minCrowd`, so that the smallest allowed crowd fits in the sale |
 | `minCrowd` | `uint256` | 10 or more |
 
@@ -78,7 +78,7 @@ uint256 root)` from `Passes`. `opensAt()` on the trade module says when the laun
 | A refusal is returned, with a custom error | `_refused`. A failing proof check is caught, and its reason passed on |
 | The data module records what happened and approves nothing | `afterHook` runs after the trade and only marks the pass |
 | Schema in the order of the parameters, stable `descriptor`, version and raw parameters saved | Both modules |
-| Rules across modules are in the validator | The limit for one pass against the size of the sale |
+| Rules across modules are in the validator | One `Passes` contract for all launches, the longest lane, and the limit for one pass against the size of the sale. The first two are fixed when the validator is deployed |
 | No owner, no upgrade, no outside signer | None of the four contracts has one. The implementations sit behind OpenFour's beacons |
 
 ## Where it has run
@@ -86,20 +86,22 @@ uint256 root)` from `Passes`. `opensAt()` on the trade module says when the laun
 | Where | Command | Result |
 | --- | --- | --- |
 | Our own OpenFour set on a local fork of BSC testnet, made with OpenFour's `fork-deploy` | `npm run test:openfour` | 6 of 6 |
-| Our own OpenFour set on BSC testnet itself, made the same way | `npm run deploy`, and `/testnet` on our site | Passes, buys, refusals and new launches from any wallet. The addresses are in [`src/web/testnet.json`](../src/web/testnet.json) |
+| Our own OpenFour set on BSC testnet itself, made the same way | `npm run rounds`, and `/testnet` on our site | Three launches with a lane of ten minutes: 90 buys with a pass went through and 105 other tries were refused, all of them ours. Anyone can take a pass, buy and create a launch there. The addresses are in [`src/web/testnet.json`](../src/web/testnet.json) |
 | OpenFour's live mainnet Core and Registry, on a local copy of BNB Smart Chain | `npm run test:mainnet` | 2 of 2. All 288 wallets on the December list took a pass. Ten new wallets bought with one, 40 other tries were refused, and after the lane anyone could buy |
 | OpenFour's live mainnet Core, with read-only calls that carry the modules along | `npm run attack` | All 120 tries of a bot were refused, and all 20 buyers with a pass were let in |
 
-In the second one the copy lets us act as the owner of the Registry for the three calls above, and as the wallets on
-the list. The third one is described in [the README](../README.md#the-door-on-launch), and `/launch` on our site does the
+In the third one the copy lets us act as the owner of the Registry for the three calls above, and as the wallets on
+the list. The fourth one is described in [the README](../README.md#the-door-on-launch), and `/launch` on our site does the
 same with four buttons. Nothing was sent to mainnet.
 
 ## What to look at twice
 
 - **The list is the creator's choice.** The modules check that a buyer is on it, not that it is fair. A creator can use a
-  list of their own wallets. The root is public, so a trade page should name the lists it knows and warn about others.
+  list of their own wallets and buy the sale with their passes before anyone else, for up to an hour. The root is public
+  in the launch, so a trade page should name the lists it knows and warn about others. If you want this enforced on the
+  chain, the validator is the place: it can hold the roots you accept.
 - **Passes can be lent or sold.** One buy for each pass, up to a limit, is the only brake.
 - **Somebody with many listed wallets gets many passes.** For our December lists they would have had to hold with all of
   them before the lists existed.
-- **Gas.** In mainnet's Core a buy with a pass used 801,596 gas, against 517,048 for the same buy after the lane.
+- **Gas.** In mainnet's Core a buy with a pass used about 801,600 gas, against 517,048 for the same buy after the lane.
 - **Trust in the setup.** The proof system is Semaphore v4 with its own circuit, keys and verifier, unchanged.

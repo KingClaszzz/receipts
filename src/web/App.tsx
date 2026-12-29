@@ -59,10 +59,20 @@ export function App() {
             Receipts
           </Go>
           {NAV.slice(0, -1).map(([to, name], i) => (
-            <Go key={to} to={to} className={i > 1 ? 'wide' : undefined}>
+            <Go key={to} to={to} className={i ? 'wide' : undefined}>
               {name}
             </Go>
           ))}
+          <details className="menu" key={path}>
+            <summary>Menu</summary>
+            <div className="menu-list">
+              {NAV.slice(1).map(([to, name]) => (
+                <Go key={to} to={to}>
+                  {name}
+                </Go>
+              ))}
+            </div>
+          </details>
         </nav>
       </header>
       <main id="main">

@@ -52,6 +52,7 @@ export default function Post() {
   };
 
   const n = result?.n ?? null;
+  const unread = result?.post.unread ?? [];
   const all = index && index !== 'failed' ? index : null;
   return (
     <section className="section section--app">
@@ -65,7 +66,7 @@ export default function Post() {
             <label htmlFor="post">Your post</label>
             <textarea id="post" className="input" rows={3} autoComplete="off" maxLength={600} placeholder="Made 2.31x on $CAT and held it for a day" value={text} onFocus={start} onChange={(e) => setText(e.target.value)} />
             <p className={state === 'failed' ? 'bad' : 'small'} role={state === 'failed' ? 'alert' : undefined}>
-              {state === 'failed' ? 'December’s trades could not be loaded. Click in the field to try again.' : state === 'loading' ? 'Loading December’s trades, 0.4 MB.' : 'It is read in this tab and sent to nobody.'}
+              {state === 'failed' ? 'December’s trades could not be loaded. Click in the field to try again.' : state === 'loading' ? 'Loading December’s trades, 0.4 MB.' : 'In English or Chinese. It is read in this tab and sent to nobody.'}
             </p>
           </div>
           <div className="actions">
@@ -82,29 +83,38 @@ export default function Post() {
           <div className="bench verdict-post">
             <div role="status">
               <h2 className={n !== null && n < 10 ? 'few' : undefined}>
-                {!result ? 'Nobody to look up yet.' : n === null ? 'Nothing in it to look up.' : n === 0 ? 'No December wallet fits.' : `${wallets(n)} ${n === 1 ? 'fits' : 'fit'}.`}
+                {!result ? 'Nobody to look up yet.' : n === null ? (unread.length ? 'Nothing we can count.' : 'Nothing in it to look up.') : n === 0 ? 'No exact match.' : unread.length && n > 1 ? `${wallets(n)} at most.` : `${wallets(n)} ${n === 1 ? 'fits' : 'fit'}.`}
               </h2>
             </div>
             <p>
               {!result
                 ? 'Name a launch, a result or how long you held. Every detail takes wallets away.'
                 : n === null
-                  ? 'Name a launch with a $ in front, a result like 2.31x, or how long you held.'
+                  ? unread.length
+                    ? 'That does not make it safe. Others can look up the part below, and it may lead to one wallet.'
+                    : 'Name a launch with a $ in front, a result like 2.31x, or how long you held.'
                   : result.post.about.some((a) => a.named && !a.named.launches.length)
                     ? 'We know the launches of December only, by the name they have on the chain.'
                     : n === 0
-                      ? 'The number may be written another way on the chain, or the trade was not a buy on the Four.meme curve in December.'
+                      ? 'That does not make it safe. The number may be written another way on the chain, or the trade was not a buy on the Four.meme curve in December.'
                       : n === 1
                         ? 'Anyone can find it in the public trades, and then read everything else that wallet did.'
-                        : n < 10
-                          ? 'Too few to hide in. The time of the post or one more detail is enough to tell them apart.'
-                          : n < 100
-                            ? 'A small crowd. One more detail can bring it down to a few.'
-                            : 'That is a crowd to hide in. Every detail you add makes it smaller.'}
+                        : unread.length
+                          ? 'The real crowd is smaller. This number leaves out a part of your post that others can look up.'
+                          : n < 10
+                            ? 'Too few to hide in. The time of the post or one more detail is enough to tell them apart.'
+                            : n < 100
+                              ? 'A small crowd. One more detail can bring it down to a few.'
+                              : 'That is a crowd to hide in. Every detail you add makes it smaller.'}
             </p>
             {result && n !== null ? (
               <p>
                 We read: <b>{understood(result.post).join(', ')}</b>.{text === sample ? ' This is somebody’s real trade. We show how many wallets it fits, and not which.' : ''}
+              </p>
+            ) : null}
+            {unread.length ? (
+              <p>
+                <b className="stamp">Not fully counted</b> {unread.map((u) => `“${u}”`).join(', ')}. {unread.some((u) => /^0x/i.test(u)) ? 'An address or a transaction names the wallet or the launch by itself.' : 'Amounts, times and the like are in the public trades too.'}
               </p>
             ) : null}
             {result && n !== null && (result.ways.length || result.cards.length) ? (
@@ -143,9 +153,9 @@ export default function Post() {
             <div className="seal-stand">
               <Pegs show={n} />
             </div>
-            <h2 className="h3">{n === null ? 'Everybody who bought' : n > 0 ? 'Everybody it could be' : 'Nobody it could be'}</h2>
+            <h2 className="h3">{n === null ? 'Everybody who bought' : n > 0 ? 'Everybody it could be' : 'No exact match'}</h2>
             <p>
-              {n === null ? (all ? `${number(all.wallets)} wallets made a real buy in ${all.season.name}. The board shows a part of them.` : '') : n > Pegs.MAX ? `More than the ${Pegs.MAX} blocks on the board.` : 'Each block is one wallet that your words fit.'}
+              {n === null ? (all ? `${number(all.wallets)} wallets made a real buy in ${all.season.name}. The board shows a part of them.` : '') : n > Pegs.MAX ? `More than the ${Pegs.MAX} blocks on the board.` : n === 0 ? 'Somebody who knows the trade may still find it.' : 'Each block is one wallet that your words fit.'}
             </p>
             <p className="small">Amounts of money, dates and screenshots are not counted here. Each of them makes the crowd smaller.</p>
             <p className="small">

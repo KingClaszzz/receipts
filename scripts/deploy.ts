@@ -44,7 +44,7 @@ if (!saved.lane) {
   console.log('Passes deployed', lane.passes);
 }
 if (!saved.lane!.presetId) {
-  const lane = await register(me, openfour);
+  const lane = await register(me, openfour, saved.passes!, DAYS * 86_400);
   save({ presetId: lane.presetId, lane: { ...saved.lane, ...lane } });
   console.log('modules and preset registered', saved.lane);
 }
