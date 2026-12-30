@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { nameFor, refusal, type Request } from '../core/answer.ts';
+import { nameFor, nameKey, refusal, type Request } from '../core/answer.ts';
 import { CLAIMS } from '../core/claims.ts';
 import { SAMPLE } from '../core/practice.ts';
 import { number, say, trim } from './data.ts';
@@ -34,7 +34,7 @@ export function DoorList({ asked, symbol }: { asked: Request; symbol?: string })
       setLeft(cards.length - i);
       const it = await checkCard(card);
       const row = judge(it, request, names, sample);
-      if (!row.no && typeof it === 'object') names.add(nameFor(it.card.note, request.group)!.toLowerCase());
+      if (!row.no && typeof it === 'object') names.add(nameKey(nameFor(it.card.note, request.group)!));
       setRows((all) => [...all, row]);
     }
     setLeft(0);

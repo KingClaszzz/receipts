@@ -16,6 +16,8 @@ interface IPasses {
 
     error NotOnList();
     error AlreadyTaken();
+    error BadCommitment();
+    error AlreadyInTree();
     error ListFull();
     error UnknownRoot();
     error CrowdTooSmall(uint256 crowd, uint256 needed);

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { toHex, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { nameFor, refusal } from '../src/core/answer.ts';
+import { nameFor, nameKey, refusal } from '../src/core/answer.ts';
 import { cardId, message, pack, publicInputs, unpack, type Card } from '../src/core/card.ts';
 import { SAMPLE } from '../src/core/practice.ts';
 import { NotOnList, prove as proveWith } from '../src/core/prove.ts';
@@ -95,7 +95,7 @@ test('a group lets in the sample cards that answer it, and says why it refuses t
     const names = new Set<string>(), answers: (string | null)[] = [];
     for (const it of samples) {
       const why = refusal(it, await verify(it), JSON.parse(readFileSync(`public/lists/${it.root}.json`, 'utf8')), asked, names, sample);
-      if (!why) names.add(nameFor(it.note, asked.group)!);
+      if (!why) names.add(nameKey(nameFor(it.note, asked.group)!));
       answers.push(why);
     }
     return answers;
@@ -104,6 +104,12 @@ test('a group lets in the sample cards that answer it, and says why it refuses t
   // For a real request a practice card is worth nothing, because its key is public.
   assert.ok((await door(false)).every((why) => why === 'A practice card' || why === 'The proof is fake'));
   assert.equal(refusal(card, true, null, asked, new Set()), 'It is for a list we do not publish');
+  // A list that was replaced by a stricter one, and a name that only looks different, do not get in either.
+  const list = { claim: asked.claim, token: asked.token };
+  assert.equal(refusal(card, true, { ...list, replaced: '2026-12-29' }, asked, new Set()), 'Made with a list we replaced');
+  for (const twin of ['@k\u200bai', '\uff20kai', '@k\u0430i', '@ka\u03b9']) // a hidden space, a full-width @, a Cyrillic a, a Greek iota
+    assert.equal(refusal({ ...card, note: `${twin} for ${asked.group}` }, true, list, asked, new Set([nameKey('@Kai')])), 'This name is in already');
+  assert.equal(refusal({ ...card, note: `@kia for ${asked.group}` }, true, list, asked, new Set([nameKey('@Kai')])), null);
 });
 
 test('the same wallets under another rule are another list', async () => {

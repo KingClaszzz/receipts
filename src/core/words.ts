@@ -157,6 +157,8 @@ const RISKY: [RegExp, string][] = [
 ];
 /** A name that leads to a wallet by itself. */
 const DOMAIN = /\b[a-z0-9][a-z0-9-]*\.(?:bnb|eth|sol|arb)\b/gi;
+/** The month the trades are from. Saying its name tells nothing new. A day in it does. */
+const MONTH = /\bdec(?:ember)?(?:,? 2026)?\b|(?:2026年)?(?:12|十二)月(?!份?\s*[\d一二三四五六七八九十])/gi;
 /** Words that tell nothing about a trade. Any other word that is left over gets named, because we cannot say what it gives away. */
 const PLAIN = new Set(`a an the i i'm im i’m me my mine we our us you your yours it its it's it’s this that these those here there
   is am are was were be been being has have had do does did done so and or but also just still then too very really even
@@ -164,7 +166,7 @@ const PLAIN = new Set(`a an the i i'm im i’m me my mine we our us you your you
   made make making got get getting gotten bought buy buying sold sell selling aped ape aping entered entry caught took take
   taking hit went go going turned turn flip flipped trade trades traded trading closed close
   coin coins token tokens bag bags play plays position launch launches memecoin memecoins meme memes four fourmeme bsc bnb
-  chain month this lol lmao lfg gm gn wagmi ngmi ser fren frens bro bros guys fam nice easy ez insane crazy wild huge big
+  chain month money this lol lmao lfg gm gn wagmi ngmi ser fren frens bro bros guys fam nice easy ez insane crazy wild huge big
   good great best lucky thanks thank finally ok okay man wow damn yeah yep let's lets both held hold holding kept keep wallet
   wallets own`.split(/\s+/));
 const PLAIN_HAN = ['家人们', '兄弟们', '这个月', '这一波', '上车', '下车', '这波', '一波', '这次', '大家', '兄弟', '哈哈', '本月', '我', '的', '了', '在', '是', '也', '就', '都', '和', '这', '那', '个', '币', '一', '波', '吧', '啊', '呢', '哈', '很', '太', '真', '好', '买', '卖', '冲', '又', '还', '有', '把', '给', '被', '让', '跟', '与', '吗', '呀', '哦', '嘛', '啦', '们', '次', '月'];
@@ -219,6 +221,7 @@ export function read(text: string, known: Names): Post {
     if (not || fact.unread) rest.push(text.slice(not?.index ?? from, to).trim());
     if (!not) pieces.push({ from, to, fact });
   }
+  for (const m of left.matchAll(MONTH)) take(m);
   for (const look of LEFT) for (const m of left.matchAll(look)) take(m), rest.push(said(m));
   for (const m of left.matchAll(/[\p{L}][\p{L}\p{M}'’-]*/gu)) {
     const word = m[0].replace(/['’-]+$/, '');

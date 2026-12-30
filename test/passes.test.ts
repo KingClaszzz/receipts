@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { decodeAbiParameters, encodeAbiParameters, getAddress, keccak256, recoverMessageAddress, toHex, type Address, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount, setSignEntropy } from 'viem/accounts';
-import { commitmentOf, crowd, listTree, nullifierOf, passesAbi, passText, usePass } from '../src/core/pass.ts';
+import { Identity } from '@semaphore-protocol/identity';
+import { generateProof } from '@semaphore-protocol/proof';
+import { poseidon2 } from 'poseidon-lite/poseidon2';
+import { commitmentOf, crowd, listTree, nullifierOf, passesAbi, passPath, passText, usePass } from '../src/core/pass.ts';
 import { accounts, actor, chain, deploy, files } from './chain.ts';
 
 const person = (i: number) => getAddress(`0x${keccak256(toHex(`person ${i}`)).slice(26)}`);
@@ -94,6 +97,26 @@ test('copying somebody’s waiting `take` costs the copier a pass and the victim
   await chain.increaseTime({ seconds: 3600 });
   await chain.mine({ blocks: 1 });
   await check(open(await usePass(secret(14), await read(), TOKEN, FRESH, files)));
+});
+
+test('one wallet cannot hide several passes behind the one it takes', async () => {
+  // Found in a review on 29 December 2026. A wallet takes, as its pass, the root of a small tree of four passes of its
+  // own, and each of the four tries to prove that it is in the tree through that root, with a nullifier of its own.
+  // The circuit takes paths of up to 16 steps and every pass is 16 steps below the root, so the four run out of steps.
+  const ids = [0, 1, 2, 3].map((k) => new Identity(`hidden pass ${k}`));
+  const [a, b] = [poseidon2([ids[0].commitment, ids[1].commitment]), poseidon2([ids[2].commitment, ids[3].commitment])];
+  const all = [...(await read()), poseidon2([a, b])];
+  await take(16, { commitment: all.at(-1)! });
+  await chain.increaseTime({ seconds: 3600 });
+  await chain.mine({ blocks: 1 });
+  const { root, index, siblings } = passPath(all, all.length - 1);
+  for (const [k, id] of ids.entries()) {
+    const hidden = { root, leaf: id.commitment, index: ((index << 2) | k) & 0xffff, siblings: [ids[k ^ 1].commitment, k < 2 ? b : a, ...siblings].slice(0, 16) };
+    const p = await generateProof(id, hidden, BigInt(FRESH), BigInt(TOKEN), 16, files);
+    await assert.rejects(check({ root: BigInt(p.merkleTreeRoot), nullifier: BigInt(p.nullifier), points: p.points.map(BigInt) as never }), /BadProof/, `hidden pass ${k} got in`);
+  }
+  // The wallet's own pass is still one pass: the crowd grew by one.
+  assert.equal((await read()).length, all.length);
 });
 
 test('the site may ask the nodes of the two practice launches, and no other host', () => {

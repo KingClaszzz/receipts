@@ -228,6 +228,8 @@ test('a post says which of its numbers and times were not counted', () => {
   assert.deepEqual(unread('I made 2.3 on $CAT'), ['2.3']);
   assert.deepEqual(unread('Bought $CAT yesterday at 14:05 with 0.5 BNB'), ['14:05', '0.5 BNB', 'yesterday']);
   assert.deepEqual(unread('昨天买了三个BNB的$CAT'), ['昨天', '三个BNB']);
+  for (const text of ['Doubled my money on a coin in December', 'Doubled in Dec 2026', '12月翻倍了', '2026年十二月翻倍了']) assert.deepEqual(unread(text), [], text);
+  for (const [text, says] of [['Doubled on December 14', ['14']], ['Doubled in early December', ['early']], ['12月14日翻倍了', ['12月', '14日']]] as const) assert.deepEqual(unread(text), says, text);
   const [{ facts }] = read('turned 0.1 BNB into 3 BNB on $CAT', known).about;
   assert.equal(facts[0].says, '30x');
   assert.deepEqual(unread('turned 0.1 BNB into 3 BNB on $CAT'), ['0.1 BNB into 3 BNB'], 'the result is counted, the amounts are not');

@@ -1,6 +1,5 @@
 // A pass: taken in public by a wallet that is on a list, used later by any other wallet without showing which pass it
 // is. The proof is Semaphore v4; contracts/src/Passes.sol checks it.
-import { Group } from '@semaphore-protocol/group';
 import { Identity } from '@semaphore-protocol/identity';
 import { generateProof } from '@semaphore-protocol/proof';
 import { poseidon2 } from 'poseidon-lite/poseidon2';
@@ -18,6 +17,8 @@ export const passesAbi = parseAbi([
   'event PassTaken(uint256 indexed list, address indexed wallet, uint256 commitment, uint256 crowd, uint256 root)',
   'error NotOnList()',
   'error AlreadyTaken()',
+  'error BadCommitment()',
+  'error AlreadyInTree()',
   'error ListFull()',
   'error UnknownRoot()',
   'error CrowdTooSmall(uint256 crowd, uint256 needed)',
@@ -25,8 +26,33 @@ export const passesAbi = parseAbi([
   'error BadProof()',
 ]);
 
-/** Tree depth of the circuit in public/zk. */
+/** Tree depth of the circuit in public/zk. Every pass sits this many levels below the root, as in Passes.sol. */
 export const DEPTH = 16;
+
+/** The node of an empty subtree at each height: 0, and then the hash of two empty halves. */
+const EMPTY = [0n];
+for (let d = 0; d < DEPTH; d++) EMPTY.push(poseidon2([EMPTY[d], EMPTY[d]]));
+
+/** The roots the tree of passes had after each pass, worked out the way Passes.sol does on chain. */
+export function passRoots(passes: readonly bigint[]): bigint[] {
+  const edge: bigint[] = [];
+  return passes.map((pass, index) => {
+    let node = pass;
+    for (let d = 0; d < DEPTH; d++) node = (index >> d) & 1 ? poseidon2([edge[d], node]) : poseidon2([(edge[d] = node), EMPTY[d]]);
+    return node;
+  });
+}
+
+/** The path from the i-th of `passes` to the root of their tree, in the form Semaphore's prover takes. */
+export function passPath(passes: readonly bigint[], i: number) {
+  const siblings: bigint[] = [];
+  let level = [...passes];
+  for (let d = 0; d < DEPTH; d++) {
+    siblings.push(level[(i >> d) ^ 1] ?? EMPTY[d]);
+    level = Array.from({ length: Math.ceil(level.length / 2) }, (_, k) => poseidon2([level[2 * k], level[2 * k + 1] ?? EMPTY[d]]));
+  }
+  return { root: level[0], leaf: passes[i], index: i, siblings };
+}
 
 const leafOf = (wallet: string) => keccak256(keccak256(encodeAbiParameters([{ type: 'address' }], [wallet as Address])));
 const pair = (a: Hex, b: Hex) => keccak256(concat(a < b ? [a, b] : [b, a]));
@@ -65,8 +91,7 @@ export const nullifierOf = (secret: string, token: Address) => poseidon2([BigInt
 export async function crowd(client: Pick<PublicClient, 'readContract' | 'getBlock'>, passes: Address, list: Hex) {
   const at = { address: passes, abi: passesAbi } as const, id = BigInt(list);
   const [all, rest, { timestamp }] = await Promise.all([client.readContract({ ...at, functionName: 'passesOf', args: [id] }), client.readContract({ ...at, functionName: 'REST' }), client.getBlock()]);
-  const group = new Group();
-  const roots = all.map((commitment) => (group.addMember(commitment), group.root));
+  const roots = passRoots(all);
   const since = async (i: number) => (await client.readContract({ ...at, functionName: 'snapshots', args: [id, roots[i]] }))[1];
   let rested = 0;
   for (let end = all.length; rested < end; ) {
@@ -86,7 +111,7 @@ export class NotTaken extends Error {}
 export async function usePass(secret: string, passes: readonly bigint[], token: Address, buyer: Address, files: { wasm: string; zkey: string }): Promise<Hex> {
   const me = new Identity(secret);
   if (!passes.includes(me.commitment)) throw new NotTaken('This pass has not been taken yet.');
-  const p = await generateProof(me, new Group([...passes]), BigInt(buyer), BigInt(token), DEPTH, files);
+  const p = await generateProof(me, passPath(passes, passes.indexOf(me.commitment)), BigInt(buyer), BigInt(token), DEPTH, files);
   return encodeAbiParameters(
     [{ type: 'tuple', components: [{ type: 'uint256' }, { type: 'uint256' }, { type: 'uint256[8]' }] }],
     [[BigInt(p.merkleTreeRoot), BigInt(p.nullifier), p.points.map(BigInt) as unknown as readonly [bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint]]] as never,

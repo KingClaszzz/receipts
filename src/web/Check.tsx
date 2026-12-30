@@ -33,7 +33,7 @@ export default function Check() {
 
   const r = result;
   const real = r.state === 'done' && r.valid && r.list ? r.list : null;
-  const verdict = r.state !== 'done' ? null : !r.valid ? 'This card is fake.' : !r.list ? 'Not one of our lists.' : r.list.practice ? 'A practice card.' : 'This card is real.';
+  const verdict = r.state !== 'done' ? null : !r.valid ? 'This card is fake.' : !r.list ? 'Not one of our lists.' : r.list.practice ? 'A practice card.' : r.list.replaced ? 'A real card, on a list we replaced.' : 'This card is real.';
 
   if (r.state === 'busy')
     return (
@@ -71,7 +71,9 @@ export default function Check() {
                   ? 'The proof is sound, but it is for a list this site does not publish. Somebody may have made that list up.'
                   : real.practice
                     ? 'The proof is sound. The list has our made-up practice wallet on it, so it says nothing about a real trader.'
-                    : `Whoever sealed it controls one of ${number(real.wallets.length)} wallets that ${say(real.claim, real.token === ALL ? undefined : real.symbol).line}.`}
+                    : real.replaced
+                      ? `Whoever sealed it controls one of ${number(real.wallets.length)} wallets on this list. On ${day(Date.parse(real.replaced) / 1000)} we replaced it, because it still counted new wallets and copies of other wallets, most likely bots. The wallet may be one of them.`
+                      : `Whoever sealed it controls one of ${number(real.wallets.length)} wallets that ${say(real.claim, real.token === ALL ? undefined : real.symbol).line}.`}
             </p>
             {real ? (
               <dl className="rows">

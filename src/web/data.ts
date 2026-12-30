@@ -41,7 +41,8 @@ export type Index = {
 };
 /** What a wallet would give away by posting a fact instead of sealing it. `about` holds the launches the post would name. */
 export type Said = { claim: Claim; fits?: number; about: Trade[] };
-export type List = { token: string; claim: Claim; from: number; to: number; time: number; name?: string; symbol?: string; practice?: true; wallets: string[] };
+/** `replaced` is the day a list was replaced by one made with stricter rules: the lists of 26 December that still counted bots. */
+export type List = { token: string; claim: Claim; from: number; to: number; time: number; name?: string; symbol?: string; practice?: true; replaced?: string; wallets: string[] };
 
 const json = async (url: string) => {
   const res = await fetch(url);

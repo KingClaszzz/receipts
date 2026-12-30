@@ -20,6 +20,8 @@ contract LaneDataModule is Initializable, IOpenFourCustomDataModule, IOpenFourMo
     uint256 public passTokens;
     string private _moduleVersion;
 
+    error PassAlreadyUsed();
+
     event PassUsed(uint256 indexed nullifier, uint256 amount);
 
     modifier onlyFourCore() {
@@ -55,6 +57,8 @@ contract LaneDataModule is Initializable, IOpenFourCustomDataModule, IOpenFourMo
         require(ctx.token == token, "Lane: wrong token");
         if (!ctx.isBuy || ctx.timestamp >= LaneTradeModule(IOpenFourToken(token).tradeModule()).opensAt()) return;
         uint256 nullifier = abi.decode(ctx.proof, (IPasses.Proof)).nullifier;
+        // evaluate refused a used pass already. This holds even if Core ever calls out between the two.
+        if (used[nullifier]) revert PassAlreadyUsed();
         used[nullifier] = true;
         ++passBuys;
         passTokens += ctx.executedAmount;

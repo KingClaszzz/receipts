@@ -22,7 +22,8 @@ An entry for the Four.meme track of the BNB Chain Privacy Hackathon. It is not a
 
 ## Try it
 
-No wallet and no funds are needed for any of this.
+No wallet and no funds are needed for any of this. Steps 1 to 3 take two minutes and show the whole idea. The rest
+shows what else the same lists can do.
 
 1. **Check a post.** On [`/post`](https://receipts-lime-xi.vercel.app/post), press *Try a real December trade*. Most of them fit one wallet. Then write
    your own words and watch the crowd change.
@@ -52,7 +53,7 @@ piece. It prints.
 
 | Judged on | Weight | Where |
 | --- | --- | --- |
-| Privacy and threat model | 30% | [What stays private](#what-stays-private-who-can-still-see-it-and-how-others-check-the-rules), [Threat model](#threat-model), with a leak in our own site and bots in our own lists, [Limits](#limits), [Misuse](#misuse) |
+| Privacy and threat model | 30% | [What stays private](#what-stays-private-who-can-still-see-it-and-how-others-check-the-rules), [Threat model](#threat-model), with a leak in our own site, bots in our own lists and a flaw in our own contract, [Limits](#limits), [Misuse](#misuse) |
 | Ecosystem fit | 25% | [The lane on OpenFour](#the-lane-on-openfour), [On BSC testnet](#on-bsc-testnet), [a page for OpenFour's reviewers](docs/OPENFOUR.md), [The four themes](#the-four-themes-of-the-track) |
 | Innovation | 20% | [Prior work, and what is new here](#prior-work-and-what-is-new-here) |
 | Execution, tests and security reasoning | 15% | [Tests and results](#tests-and-results), [Rebuild a list yourself](#rebuild-a-list-yourself), [What is real and what is staged](#what-is-real-and-what-is-staged) |
@@ -73,7 +74,16 @@ piece. It prints.
 minute, so nobody believes it. A wallet address cannot be faked, but it shows every buy you ever made, what you still
 hold, and what you buy next.
 
-Leaving the address out does not help. Trades are public, so "2.31x on CAT" can be looked up. Of the 20,997 trades of
+What you buy next is worth money to others. A 2026 paper calls copy trading the dominant strategy for buying into
+memecoins ([Luo et al.](https://arxiv.org/abs/2601.08641)). The node provider QuickNode has a guide to
+[a bot that repeats one wallet's buys on Four.meme](https://www.quicknode.com/guides/quicknode-products/streams/copytrading-bot)
+within seconds. In a study by Avail, which sells a tool against it, a trader who is copied on Hyperliquid pays a median of
+63 basis points more per trade ([The Block](https://www.theblock.co/news/defi/2026-10-28-avail-launches-shieldtx-privacy-tool-targeting-copy-trading-bots-on-hyperliquid-431977)).
+
+Leaving the address out does not help. Trades are public, so "2.31x on CAT" can be looked up, and people do it for big
+wins: in October 2025 Lookonchain traced a BNB Chain memecoin trade that turned about $3,000 into $2 million to its
+wallet, and [Cointelegraph](https://cointelegraph.com/news/crypto-trader-turns-3k-2m-650x-return-cz-memecoin) printed
+the start of the address. Of the 20,997 trades of
 December that ended with a profit, 11,083 (52.8%) are the only one of their launch with that result to two decimals. Of
 the 1,915 that at least doubled, it is 1,772 (92.5%).
 
@@ -195,12 +205,15 @@ with a pass and three that the lane refused.
 
 | Contract | On BSC testnet, with its source |
 | --- | --- |
-| `Passes` | [0xcc642bb59aef467eb0e111bf013725acb510d08c](https://repo.sourcify.dev/97/0xcc642bb59aef467eb0e111bf013725acb510d08c) |
-| `LaneTradeModule` | [0x61b2f1b5e13a9770673b9d29af2bac9f48764702](https://repo.sourcify.dev/97/0x61b2f1b5e13a9770673b9d29af2bac9f48764702) |
-| `LaneDataModule` | [0x30b1398d33566ab5bec19b7f8ecfd0664892cdcf](https://repo.sourcify.dev/97/0x30b1398d33566ab5bec19b7f8ecfd0664892cdcf) |
-| `LanePresetValidator` | [0x86bdfb183b89959135fab558687a85becca207c9](https://repo.sourcify.dev/97/0x86bdfb183b89959135fab558687a85becca207c9) |
+| `Passes` | [0x92fe606e99168ca3227097e8504ccb5601fabfda](https://repo.sourcify.dev/97/0x92fe606e99168ca3227097e8504ccb5601fabfda) |
+| `LaneTradeModule` | [0x1b043dbd17dd3649ca3c77de8fae5f2fe6242e49](https://repo.sourcify.dev/97/0x1b043dbd17dd3649ca3c77de8fae5f2fe6242e49) |
+| `LaneDataModule` | [0xe7c002b32e839780dfa78b4931386fd5623190ba](https://repo.sourcify.dev/97/0xe7c002b32e839780dfa78b4931386fd5623190ba) |
+| `LanePresetValidator` | [0x98d28ad01e44d49545906463c86ef09ea90c033b](https://repo.sourcify.dev/97/0x98d28ad01e44d49545906463c86ef09ea90c033b) |
 
 Sourcify compiled the sources of all four, and the two libraries they use, and got exactly the code that is on the chain.
+
+These contracts are from 29 December, after the flaw described under [Threat model](#threat-model). Passes taken on
+testnet before then were on the old `Passes` and have to be taken again.
 
 - **The list** is the December list of steady hands plus 250 practice seats, whose keys are public. A wallet on the
   December list takes its pass itself. Anybody else can use a seat: your signature becomes the secret of the pass, so only
@@ -236,8 +249,9 @@ needs a pass as well.
 The lane is closed to strangers and not merely cheaper for regulars, because OpenFour caps what a module can add to the
 fee at 10%, and a module cannot waive the anti-sniper surcharge.
 
-In OpenFour's mainnet Core, on a local copy, a buy with a pass used about 801,600 gas and one after the lane 517,048. At 0.05
-gwei that is 0.00004 BNB against 0.00003.
+In OpenFour's mainnet Core, on a local copy, a buy with a pass used about 801,800 gas and one after the lane about 517,000.
+At 0.05 gwei that is 0.00004 BNB against 0.00003. Taking a pass, once for a month, costs about 710,000 gas, also
+0.00004 BNB.
 
 ### The door on /launch
 
@@ -284,7 +298,7 @@ FORK_JSON=<kit>/developer/fork-deploy/out/fork-deployment.json npm run test:open
 ```
 
 A second test needs no kit. It copies BNB Smart Chain to your machine and puts the lane into the Core that OpenFour runs
-there today. All 199 wallets with steady hands take a pass, new wallets buy, and bots try to. On the real chain only
+there today. Every wallet with steady hands takes a pass, new wallets buy, and bots try to. On the real chain only
 OpenFour can register a module, so the copy acts as the owner of its Registry. Nothing is sent to the real chain.
 
 ```
@@ -336,9 +350,9 @@ npm run audit -- <root>     # prints both roots, and any wallet that was added o
 
 | What | Command | Result |
 | --- | --- | --- |
-| Rules, tree, reading a post, proofs, cheating with cards, passes | `npm test` | 44 of 44 |
+| Rules, tree, reading a post, proofs, cheating with cards, passes | `npm test` | 45 of 45 |
 | The lane against OpenFour's real contracts, on a local fork of BSC testnet | `npm run test:openfour` | 6 of 6 |
-| The lane inside OpenFour's mainnet Core and Registry, on a local copy of BNB Smart Chain | `npm run test:mainnet` | 2 of 2. All 199 wallets on the list took a pass, 10 new wallets bought with one, 40 other tries were refused |
+| The lane inside OpenFour's mainnet Core and Registry, on a local copy of BNB Smart Chain | `npm run test:mainnet` | 2 of 2. All 199 wallets on the list of 26 December took a pass, 10 new wallets bought with one, 40 other tries were refused |
 | Getting past the lane in OpenFour's live mainnet Core, as read-only calls: no proof, random bytes, a copied proof, a bent proof, another launch, a made-up crowd, a used pass, too much | `npm run attack` | All 120 tries of a bot were refused, and all 20 regulars got in |
 | The lane on BSC testnet, in three launches with real transactions | `npm run rounds` | 90 buys with a private pass from 90 new wallets went through. 105 other tries were refused: no pass, a copied proof, one for another launch, too much, a used pass. The traders and the bot are ours |
 | Published records against the chain | `npm run audit` | 25 of 25 random buys match |
@@ -357,6 +371,7 @@ npm run audit -- <root>     # prints both roots, and any wallet that was added o
 | Publish a doctored list, us included | A rebuild from chain data gives another root and names the wallets |
 | Copy a proof from the mempool and buy first | The proof is made for one buyer's address. For another it fails |
 | Use a pass twice, or on two wallets | One pass gives one number for each launch, whoever uses it, and the lane remembers it |
+| Hide more passes behind the one a wallet takes | Every pass sits 16 levels deep in its tree, as deep as a proof can reach, so there is no room under a pass. Until 29 December there was, see below |
 | Copy a waiting request for a pass | The copier has used up their own pass. The secret behind the copied one is still yours, and it works |
 | Fill the lane with new wallets | A new wallet is not on the list. The list was fixed before the launch |
 | Farm the list of next month | This works, and it is cheap. A wallet gets on a list by what it did, so ten small transfers and then three small buys held for an hour earn a pass for the next month. A buy has to be 0.1% of the supply, which costs from about 0.007 BNB early in a launch, and most of it comes back on selling. Our rules leave out the bots that are already there, not somebody who sets out to farm. One pass buys once, up to a limit, so a farmer takes many small shares |
@@ -402,7 +417,20 @@ leave out new wallets and count look-alike wallets once, as described under [How
 wallets on our lists from 4,563 to 3,304 and steady hands from 288 to 199, and it left that CCB under the floor of 10,
 so it has no list now. One wallet of the fleet of 70 is still a steady hand, as the first of its group. The numbers come
 from `eth_getTransactionCount` on an archive node, so anyone can check them. Lists that were published before stay where
-they are, because cards were made with them.
+they are, because cards were made with them. The check page says that such a card was made with a list we replaced, and
+a group's door does not let it in.
+
+**A flaw in our own contract.** On 29 December an AI agent that had not written the code reviewed the contracts and the site. It found one serious flaw.
+A wallet on a list may take one pass, but the tree that held the passes was only as deep as it needed to be, and a
+Semaphore proof may climb fewer levels than the 16 it allows. So a wallet could take a pass whose secret was really the
+top of a small tree of its own secrets, and each of those could buy once in every launch: hundreds of buys behind one
+wallet on the list, none of them counted in the crowd. It could only have been used on testnet, where 55 of the 61 passes were ours. Now the tree
+always has 16 levels and every pass is at the bottom, so there is no room under a pass, and
+[a test](test/passes.test.ts) shows the attack failing. We moved the lane on testnet to new contracts.
+
+The review found smaller things too, all fixed: a stored card could be replaced by another one under its short number,
+names at a group's door could differ only by hidden characters or by letters that look the same, and the lane's data
+module now refuses a used pass on its own as well, not only through the trade module.
 
 **Why a pass has a public step and a card does not.** A normal wallet signature contains a random number, so one wallet
 can sign the same text in many ways ([there is a test for it](test/passes.test.ts)). Nothing in it can serve as a "used"
@@ -427,7 +455,13 @@ promise, so the wallet registers a secret once, in public, and only the link bet
 - A lane needs its crowd first. At least 10 of the 199 wallets have to take a pass an hour before a launch, and nobody has
   done that on mainnet. One pass serves every launch that uses the list, so the crowd grows with each of them, but the
   list of a new month starts from zero.
-- The contracts have not been audited, and the lane has not been used on mainnet.
+- The contracts have not been audited, and the lane has not been used on mainnet. The review of 29 December was done
+  by an AI agent, not by auditors.
+- `Passes` leaves the scope of a proof to the contract that checks it. The lane uses the launch's address, so another
+  contract that uses the same `Passes` has to pick scopes that cannot be the address of a launch.
+- Anybody can store text shaped like a card under a short link, because the server does not check proofs. A check
+  page always checks the proof, so a stored fake fails there, but somebody could fill the store. The long link stores
+  nothing and keeps working.
 - Both proof systems use the curve BN254, with setup points from the public ceremonies of Aztec and Semaphore. Proofs
   could be forged if all participants of a ceremony worked together, or if the curve is broken. On 6 December 2026 the
   Ethereum Foundation [wrote](https://blog.ethereum.org/2026/12/06/bn254-security-warning) that BN254 should now be
@@ -460,8 +494,8 @@ promise, so the wallet registers a secret once, in public, and only the link bet
   exist only inside the calls that `/launch` makes. The six sample cards on `/groups` are practice cards with real proofs,
   and one of them is forged on purpose. The names on the landing page, such as @kai, are examples.
 - **On testnet:** the transactions on `/testnet` are real, and test BNB has no value. The copy of OpenFour, the practice
-  seats, the purse for guests and the first launch there are ours. So is every trader and the bot in the
-  [three test launches](docs/rounds.json).
+  seats, the purse for guests and every launch named "Receipts practice launch" are ours. So is every trader and the bot
+  in the [three test launches](docs/rounds.json).
 - **Not done:** no trader outside the project has made a card yet.
 
 ## Prior work, and what is new here

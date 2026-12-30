@@ -11,9 +11,16 @@ export const ready = () => useBlob() || !process.env.VERCEL;
 
 export const idOf = (packed) => createHash('sha256').update(packed).digest('hex').slice(0, 12);
 
+/** Keep a card under its number. A stored card is never replaced: true if this one is there now, false if another is. */
 export async function save(id, packed) {
-  if (useBlob()) await put(`cards/${id}`, packed, { access: 'public', addRandomSuffix: false, allowOverwrite: true, contentType: 'text/plain' });
-  else memory.set(id, packed);
+  if (!useBlob()) return (memory.get(id) ?? (memory.set(id, packed), packed)) === packed;
+  try {
+    await put(`cards/${id}`, packed, { access: 'public', addRandomSuffix: false, allowOverwrite: false, contentType: 'text/plain' });
+    return true;
+  } catch {
+    const blob = await head(`cards/${id}`).catch(() => null);
+    return Boolean(blob) && (await (await fetch(blob.url)).text()) === packed;
+  }
 }
 
 /** The card with this number. The example card is part of the site, so its link works without a store. */

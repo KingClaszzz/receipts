@@ -5,9 +5,10 @@ export async function POST(request) {
   if (!ready()) return new Response('No store', { status: 503 });
   const packed = await request.text();
   const root = rootOf(packed);
-  if (!root || !(await listOf(root, request.url))) return new Response('Not a card for a published list', { status: 400 });
+  const list = root && (await listOf(root, request.url));
+  if (!list || list.replaced) return new Response('Not a card for a published list', { status: 400 });
   const id = idOf(packed);
-  await save(id, packed);
+  if (!(await save(id, packed))) return new Response('Another card has this number', { status: 409 });
   return new Response(id, { status: 201 });
 }
 

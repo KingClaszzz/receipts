@@ -49,7 +49,9 @@ export function Landing() {
 
       <section className="section" id="why">
         <div className="wrap">
-          <Head title="To prove one trade, you show them all.">An address is a full history. Post it once and anyone can read every buy you made, what you still hold, and what you buy next.</Head>
+          <Head title="To prove one trade, you show them all.">
+            An address is a full history. Post it once and anyone can read every buy you made, what you still hold, and what you buy next. Copying a known wallet’s buys on Four.meme within seconds takes <a href="https://www.quicknode.com/guides/quicknode-products/streams/copytrading-bot">one tutorial</a>.
+          </Head>
           <div className="versus">
             <div>
               <h3>What an address shows</h3>

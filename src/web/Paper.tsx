@@ -149,7 +149,7 @@ export default function Paper() {
             <h1>Prove the record, keep the wallet.</h1>
             <p className="lead">The Receipts whitepaper: how a trading record on Four.meme becomes something you can show, and what that costs in privacy.</p>
             <p className="small">
-              Version of 28 December 2026. Numbers cover {season.name} from block {number(season.from)} to {number(season.to)} ({day(season.time)}).
+              Version of 29 December 2026. Numbers cover {season.name} from block {number(season.from)} to {number(season.to)} ({day(season.time)}).
             </p>
             <button type="button" className="btn btn--plain" onClick={() => print()}>
               Print or save as PDF
@@ -196,6 +196,9 @@ export default function Paper() {
           <Section id="problem">
             <p>
               Traders post results, and they know better than to post an address. So they write “2.31x on CAT” and leave the rest out. The trades are public, though, and anyone can look up which wallets made 2.31x on CAT.
+            </p>
+            <p>
+              They have reason to hide it. A known wallet gets followed: <a href="https://arxiv.org/abs/2601.08641">a 2026 paper</a> calls copy trading the dominant strategy for buying into memecoins, and the node provider QuickNode has <a href="https://www.quicknode.com/guides/quicknode-products/streams/copytrading-bot">a guide to a bot that repeats one wallet’s buys on Four.meme</a> within seconds. Being copied costs money, a median of 63 basis points per trade on Hyperliquid in Avail’s study (see the sources). And big wins are looked up: in October 2025 Lookonchain traced a BNB Chain memecoin trade that turned about $3,000 into $2 million to its wallet, and <a href="https://cointelegraph.com/news/crypto-trader-turns-3k-2m-650x-return-cz-memecoin">Cointelegraph</a> printed the start of the address.
             </p>
             <p>
               We did that for the whole month. Of {number(posts.wins)} trades that ended with a profit, {number(posts.alone)} ({share(posts.alone, posts.wins)}) are the only one of their launch with that result to two decimals. Of the {number(posts.big.wins)} trades that at least doubled, it is {number(posts.big.alone)} ({share(posts.big.alone, posts.big.wins)}). Those posts name the wallet as surely as the address would.
@@ -339,7 +342,7 @@ export default function Paper() {
               <figcaption className="small">Every public step is visible to all. What nobody can see is which pass belongs to the new wallet.</figcaption>
             </figure>
             <p>
-              To take a pass, the listed wallet sends one transaction with a commitment: the public half of a secret that comes from a signature, so the wallet can bring it back at any time. The <File at="contracts/src/Passes.sol">contract</File> checks that the wallet is on the list and gives it one pass, once.
+              To take a pass, the listed wallet sends one transaction with a commitment: the public half of a secret that comes from a signature, so the wallet can bring it back at any time. The <File at="contracts/src/Passes.sol">contract</File> checks that the wallet is on the list and gives it one pass, once. The pass goes to the bottom of a tree of 16 levels, as deep as a proof can reach, so nothing can hide under it.
             </p>
             <p>
               Later any other wallet can prove that it knows the secret behind one of the passes. The proof is <a href="https://semaphore.pse.dev">Semaphore</a> v4, unchanged, with its own circuit and keys. Two values are fixed inside it:
@@ -436,6 +439,7 @@ export default function Paper() {
                 ['Publish a doctored list, us included', 'A rebuild from the chain gives another root and names the wallets.'],
                 ['Copy a proof from a waiting purchase', 'It was made for one buyer’s address. For another it fails.'],
                 ['Use a pass twice, or from two wallets', 'One pass gives one number for each launch, and the lane remembers it.'],
+                ['Hide more passes behind the one a wallet takes', 'Every pass sits 16 levels deep, as deep as a proof can reach, so there is no room under it. Until 29 December there was: the tree grew only as deep as it needed to, and a wallet could have put a small tree of its own secrets in place of one, each of them able to buy. A review by an AI agent that had not written the code found it, and a test now shows the attack failing.'],
                 ['Copy a waiting request for a pass', 'The copier has used up their own pass. The secret behind the copied one is still yours, and it works.'],
                 ['Fill the lane with new wallets', 'A new wallet is not on the list, and the list was fixed before the launch.'],
                 ['Farm the list of next month', 'A wallet gets on a list by what it did, so a month can be farmed: ten small transfers first, then three small buys held for an hour. A buy has to be 0.1% of the supply, which costs from about 0.007 BNB early in a launch, and most of it comes back on selling. Our rules leave out the bots that are already there, not somebody who sets out to farm. One pass buys once, up to a limit, so a farmer takes many small shares.'],
@@ -448,21 +452,21 @@ export default function Paper() {
           </Section>
 
           <Section id="results">
-            <p>Each line can be repeated with the command next to it. These are our own tests, and nobody outside the project has reviewed the contracts yet.</p>
+            <p>Each line can be repeated with the command next to it. These are our own tests. Nobody outside the project has reviewed the contracts yet, but on 29 December an AI agent that had not written them went through them and found the flaw described under the threat model.</p>
             <Text
               head={['What', 'Result', 'Command']}
               rows={[
-                ['Rules, tree, reading a post, proofs, cheating with cards, passes', '41 of 41 pass', 'npm test'],
+                ['Rules, tree, reading a post, proofs, cheating with cards, passes', '45 of 45 pass', 'npm test'],
                 ['The lane against OpenFour’s contracts, on a local fork of BSC testnet', '6 of 6 pass', 'npm run test:openfour'],
-                ['The lane inside OpenFour’s mainnet Core, on a local copy of BNB Smart Chain', 'All 199 listed wallets took a pass, 10 new wallets bought with one, 40 other tries were refused', 'npm run test:mainnet'],
+                ['The lane inside OpenFour’s mainnet Core, on a local copy of BNB Smart Chain', 'All 199 wallets on the list of 26 December took a pass, 10 new wallets bought with one, 40 other tries were refused', 'npm run test:mainnet'],
                 ['Getting past the lane in the live Core, in eight ways', 'All 120 tries refused, all 20 regulars let in', 'npm run attack'],
                 ['The lane on BSC testnet, in three launches with real transactions. The traders and the bot are ours', '90 buys with a private pass from 90 new wallets went through, 105 other tries were refused', 'npm run rounds'],
                 ['Published records against the chain', '25 of 25 random buys match', 'npm run audit'],
-                ['The Steady hands list, rebuilt from the stored events', 'The same 199 wallets and the same root', 'npm run audit -- <root>'],
+                ['The Steady hands list, rebuilt from the stored events', `The same ${number(index.all.steady![1])} wallets and the same root`, 'npm run audit -- <root>'],
               ]}
             />
             <p>
-              A card costs no gas. On the mainnet copy a buy with a pass used about 801,600 gas, and the same buy after the lane 517,048. At 0.05 gwei that is 0.00004 BNB against 0.00003.
+              A card costs no gas. On the mainnet copy a buy with a pass used about 801,800 gas, and the same buy after the lane about 517,000. At 0.05 gwei that is 0.00004 BNB against 0.00003. Taking a pass, once for a month, costs about 710,000 gas, also 0.00004 BNB.
             </p>
             <h3>Real and staged</h3>
             <p>
@@ -512,7 +516,7 @@ export default function Paper() {
 
           <Section id="next">
             <ol className="steps">
-              <li>The final lists for December, after the month ends. Cards made with earlier lists stay valid.</li>
+              {!season.closed && <li>The final lists for December, after the month ends. Cards made with earlier lists stay valid.</li>}
               <li>Passes on mainnet, and one lane on a real OpenFour launch with a creator who wants it.</li>
               <li>An outside review of Passes and the lane, and then the application for the preset on OpenFour’s mainnet Registry.</li>
               <li>Passes for groups. The same contract can give one seat for each wallet in a chat, with the group in place of the launch.</li>
@@ -527,6 +531,15 @@ export default function Paper() {
               </li>
               <li>
                 Avail’s study of copy trading on Hyperliquid, <a href="https://www.theblock.co/news/defi/2026-10-28-avail-launches-shieldtx-privacy-tool-targeting-copy-trading-bots-on-hyperliquid-431977">reported by The Block</a>, 28 October 2026. It puts the extra cost for a trader who is being copied at a median of 63 basis points per trade. Avail sells a tool against this, so read it as a vendor’s number.
+              </li>
+              <li>
+                Yichen Luo, Yebo Feng, Jiahua Xu and Yang Liu, <a href="https://arxiv.org/abs/2601.08641">Resisting Manipulative Bots in Meme Coin Copy Trading</a>, arXiv 2601.08641, January 2026.
+              </li>
+              <li>
+                QuickNode, <a href="https://www.quicknode.com/guides/quicknode-products/streams/copytrading-bot">Build a Memecoin Copytrading Bot on BNB Chain</a>. It watches the purchase events of Four.meme for one wallet and buys after it.
+              </li>
+              <li>
+                Cointelegraph, <a href="https://cointelegraph.com/news/crypto-trader-turns-3k-2m-650x-return-cz-memecoin">a trader who turned $3,000 into $2 million</a>, 5 October 2025, from a wallet traced by Lookonchain.
               </li>
               <li>
                 Bitquery’s study of large gains on pump.fun, <a href="https://www.kucoin.com/news/flash/bitquery-study-reveals-74-of-pump-fun-gains-cannot-be-replicated-by-copy-traders">reported by KuCoin</a>, 25 October 2026. 74% of the gains it sampled failed its checks for ordinary trading, most of them because the wallet sold tokens that somebody had sent to it. Receipts does not count such sales as profit.
