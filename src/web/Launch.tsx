@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { laneAbi } from '../core/openfour.ts';
-import { Go } from './App.tsx';
+import { Go, Slow } from './App.tsx';
 import { passesAbi } from '../core/pass.ts';
 import { ask, client, live, regular, show, stranger, type Answer, type Try } from './door.ts';
 import { number, percent, REPO, useIndex } from './data.ts';
@@ -95,7 +95,7 @@ function Turnstile({ state }: { state?: Door }) {
               <p>{t.says}</p>
               <p className="answer" role="status">
                 {busy ? (
-                  a === 'proving' ? 'Making the proof in this tab.' : 'Asking the contract.'
+                  a === 'proving' ? <>Making the proof in this tab.<Slow /></> : 'Asking the contract.'
                 ) : a && 'failed' in a ? (
                   <span className="bad">The node did not answer. Try again.</span>
                 ) : verdict?.in ? (

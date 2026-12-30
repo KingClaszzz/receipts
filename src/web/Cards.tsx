@@ -3,7 +3,7 @@ import { toHex, type Hex } from 'viem';
 import { cardId, message, NOTE_MAX, pack, type Card } from '../core/card.ts';
 import { ALL, CLAIMS, FLOOR, WINS, type Claim } from '../core/claims.ts';
 import { PRACTICE } from '../core/practice.ts';
-import { Go } from './App.tsx';
+import { Go, Slow } from './App.tsx';
 import { Ledger } from './Ledger.tsx';
 import { Lookup } from './Lookup.tsx';
 import { heldHour, judged, PostTable, words } from './Posted.tsx';
@@ -446,7 +446,7 @@ function Seal({ index, record, on, root, size, group }: { index: Index; record: 
             : run.step === 'sign'
               ? 'Waiting for your wallet. Read the text it shows you: it names this list and nothing else.'
               : run.step === 'prove'
-                ? 'Making the proof in this tab. It takes a few seconds, longer on a phone.'
+                ? <>Making the proof in this tab. It takes a few seconds, longer on a phone.<Slow /></>
                 : 'Signing is free. It sends no transaction, and the signature stays in this tab.'}
       </p>
     </div>

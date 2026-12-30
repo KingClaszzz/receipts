@@ -40,6 +40,16 @@ export function Go({ to, className, children }: { to: string; className?: string
   );
 }
 
+/** Goes after "Making the proof": the workers that make it cannot report that they ran out of memory. */
+export function Slow() {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(setLate, 45_000, true);
+    return () => clearTimeout(timer);
+  }, []);
+  return late ? ' Still working. A slow device can need two minutes. If nothing has come by then, reload the page and try again.' : null;
+}
+
 const NAV = [['/cards', 'Cards'], ['/check', 'Check a card'], ['/post', 'Before you post'], ['/groups', 'For groups'], ['/launch', 'For launches'], ['/testnet', 'Testnet'], ['/paper', 'Whitepaper'], ['/data', 'Data']] as const;
 const TITLES: Record<string, string> = { '/cards': 'Your cards', '/check': 'Check a card', '/post': 'Before you post', '/groups': 'For groups', '/launch': 'For launches', '/testnet': 'On testnet', '/data': 'The data', '/paper': 'Whitepaper' };
 

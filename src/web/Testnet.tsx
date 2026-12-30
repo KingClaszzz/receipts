@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { formatEther, isAddress, type Address, type Hex } from 'viem';
 import { refusal } from '../core/openfour.ts';
-import { Go } from './App.tsx';
+import { Go, Slow } from './App.tsx';
 import { PASSES } from '../core/practice.ts';
 import { number, REPO, short, trim } from './data.ts';
 import { bought, refused, Rounds, rounds } from './Rounds.tsx';
@@ -21,7 +21,7 @@ const until = (seconds: number) => (seconds * 1000 - Date.now() > 86_400_000 ? n
 type Which = 'none' | 'practice' | 'mine';
 type Mine = { secret: string; ready: number | null };
 type Sent = { hash: Hex; what: string; shows: string };
-type Say = { text: string; bad?: boolean; refused?: boolean };
+type Say = { text: ReactNode; bad?: boolean; refused?: boolean };
 
 /** Which launch the address bar asks for. Anybody can make one and send the link. */
 const wanted = (): Address => {
@@ -69,7 +69,7 @@ export default function Testnet() {
   }, [resting]);
 
   /** Every button here works the same way: one at a time, says what it waits for, and says what went wrong next to it. */
-  const run = (what: NonNullable<typeof busy>, work: (say: (text: string) => void) => Promise<Say | void>) => async () => {
+  const run = (what: NonNullable<typeof busy>, work: (say: (text: ReactNode) => void) => Promise<Say | void>) => async () => {
     setBusy(what);
     const say = (s?: Say) => setSaid((all) => ({ ...all, buy: undefined, sell: undefined, [what]: s }));
     say();
@@ -103,7 +103,7 @@ export default function Testnet() {
     if (!me || !it) return;
     let proof: Hex = '0x', among = 0;
     if (which !== 'none' && !open) {
-      say('Making the proof in this tab.');
+      say(<>Making the proof in this tab.<Slow /></>);
       const [secret, all] = await Promise.all([which === 'mine' ? mine!.secret : practicePass(it), getCrowd()]);
       proof = await show(secret, all, it, me);
       among = all.rested;
