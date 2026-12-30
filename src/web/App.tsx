@@ -11,12 +11,19 @@ const Testnet = lazy(() => import('./Testnet.tsx'));
 const Data = lazy(() => import('./Data.tsx'));
 const Paper = lazy(() => import('./Paper.tsx'));
 
+/** Goes to the part of the page that the address names, once it is there. Pages and their numbers load late. */
+function jump(tries = 50) {
+  const id = location.hash.slice(1);
+  if (!id || id.length >= 40) return;
+  const part = document.getElementById(id);
+  if (part) part.scrollIntoView();
+  else if (tries) setTimeout(jump, 100, tries - 1);
+}
 export function navigate(to: string) {
   history.pushState(null, '', to);
   dispatchEvent(new PopStateEvent('popstate'));
-  const id = to.split('#')[1];
-  if (id && id.length < 40) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
-  else scrollTo(0, 0);
+  scrollTo(0, 0);
+  requestAnimationFrame(() => jump());
 }
 
 /** In-site link: changes the page without a reload. */
@@ -41,6 +48,7 @@ export function App() {
   useEffect(() => {
     const on = () => setPath(location.pathname);
     addEventListener('popstate', on);
+    jump();
     return () => removeEventListener('popstate', on);
   }, []);
   useEffect(() => {

@@ -56,5 +56,6 @@
   "trade": "0x07BAcFD63612E8b66D27Ea95b87bC6095271CD0d",
   "data": "0x1Da639cb0D147dcc39728564Bf1a2E347FbA61dE",
   "opensAt": 1811494642,
-  "usedPass": 0
+  "usedPass": 0,
+  "own": "0x46D6bCAdc4a1e1dE89bd75CFb383BE1E044fbFd2"
 }

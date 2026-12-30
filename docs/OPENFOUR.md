@@ -3,6 +3,9 @@
 OpenFour's developer guide says that modules and presets are registered by OpenFour, after a review of the code, the
 tests and a description. This page is that description. The contracts have had no outside audit yet.
 
+It answers the question that OpenFour [put to builders](https://x.com/OpenFour_dev/status/2134277912346186153) on 19
+December: how to prove that you are on the allowlist without showing your address.
+
 **In one sentence:** the preset is Bonding V1, but during the first seconds of a launch only somebody who proves
 "I hold one of the passes of this list" can buy, once and up to a limit, and nobody learns which pass it was.
 
@@ -83,7 +86,7 @@ uint256 root)` from `Passes`. `opensAt()` on the trade module says when the laun
 | The data module records what happened and approves nothing | `afterHook` runs after the trade and only marks the pass |
 | Schema in the order of the parameters, stable `descriptor`, version and raw parameters saved | Both modules |
 | Rules across modules are in the validator | One `Passes` contract for all launches, the longest lane, and the limit for one pass against the size of the sale. The first two are fixed when the validator is deployed |
-| No owner, no upgrade, no outside signer | None of the four contracts has one. The implementations sit behind OpenFour's beacons |
+| No owner, no upgrade, no outside signer | None of the four contracts has one. The implementations sit behind OpenFour's beacons, so only the owner of the Registry can replace them |
 
 ## Where it has run
 
@@ -102,8 +105,10 @@ same with four buttons. Nothing was sent to mainnet.
 
 - **The list is the creator's choice.** The modules check that a buyer is on it, not that it is fair. A creator can use a
   list of their own wallets and buy the sale with their passes before anyone else, for up to an hour. The root is public
-  in the launch, so a trade page should name the lists it knows and warn about others. If you want this enforced on the
-  chain, the validator is the place: it can hold the roots you accept.
+  in the launch, so a trade page should name the lists it knows and warn about others.
+  [`/launch#start`](https://receipts-lime-xi.vercel.app/launch#start) on our site does this for every launch with a lane
+  on testnet. It needs nothing but view calls: `shownAt()` in [`src/web/testnet.ts`](../src/web/testnet.ts). If you want
+  it enforced on the chain, the validator is the place: it can hold the roots you accept.
 - **Passes can be lent or sold.** One buy for each pass, up to a limit, is the only brake.
 - **Somebody with many listed wallets gets many passes.** For our December lists they would have had to hold with all of
   them before the lists existed. The lists leave out new wallets and count look-alike wallets once: on 29 December that

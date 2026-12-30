@@ -24,10 +24,11 @@ lets the same record open the first minutes of an OpenFour launch. Read `README.
 | `contracts/src/` | `Passes`, the two lane modules, the validator, and OpenFour's interfaces |
 | `scripts/` | Collecting, building lists, auditing, deploying, and attacking the lane |
 | `src/web/` | The site. `tokens.css` holds every colour and size, `gem.ts` the stones, `Slab.tsx` the cards |
+| `src/web/Start.tsx` | The part of `/launch` that shows who had a head start in a launch, from `starts.json` or from testnet |
 | `src/web/Rounds.tsx` | The table of test rounds on `/testnet`, from `docs/rounds.json` |
 | `src/web/testnet.ts`, `wallet.ts`, `guest.ts` | Everything on `/testnet` that sends a transaction, the visitor's wallet app, and the guest account for visitors without one |
 | `api/` | Two functions that store a sealed card for a short link and fill in its preview |
-| `public/lists/` | The published lists, and `records.json`, the one file every visitor loads. Made by `npm run lists`, never edited by hand |
+| `public/lists/` | The published lists, with `records.json` for wallets and `starts.json` for launches. Whoever looks something up loads the whole file. Made by `npm run lists`, never edited by hand |
 | `docs/rounds.json` | Every transaction of the test rounds. Written by `scripts/rounds.ts`, never edited by hand |
 | `public/example.txt`, `samples.txt` | The example card and six practice cards for `/groups`. Also made by `npm run lists` |
 | `public/zk/` | Setup points and the Semaphore files, so that no other host is asked for them |

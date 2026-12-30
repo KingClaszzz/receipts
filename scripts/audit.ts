@@ -65,8 +65,10 @@ async function spot(wanted = 25) {
       const token = tokens[at][0], then = first + AFTER[step], said = kept[step] >= HOLDS;
       const [before, after, left] = await Promise.all([first - 1, first, then].map((block) => balance(token, wallet, block)));
       const has = (bought: bigint) => left * 100n >= bought * BigInt(HOLDS);
-      const held = has(after - before) && (said || has(await received(token, wallet, first, then)));
-      const ok = after > before && held === said;
+      // A buy that was sold in its own block is gone from the balance after it, so that one is read from its transfers.
+      const bought = after > before ? after - before : await received(token, wallet, first, first);
+      const held = has(bought) && (said || has(await received(token, wallet, first, then)));
+      const ok = bought > 0n && held === said;
       if (ok) same++;
       console.log(`${ok ? 'same     ' : 'DIFFERENT'}  ${wallet} bought ${token} in block ${first}, ${held ? 'held' : 'gone'} after ${['ten minutes', 'an hour', 'a day'][step]}`);
     }

@@ -10,7 +10,7 @@
 // needs to show a used pass, and sends three buys that the lane refuses, so that both can be looked up on the chain.
 // Everything it did is in src/web/testnet.json, which the site reads. If it stops half-way, run it again: it goes on there.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createWalletClient, http, parseAbi, parseEther, publicActions, toHex, type Address, type Hex } from 'viem';
+import { createWalletClient, http, keccak256, parseAbi, parseEther, publicActions, toHex, type Address, type Hex } from 'viem';
 import { generatePrivateKey, nonceManager, privateKeyToAccount, privateKeyToAddress } from 'viem/accounts';
 import { bscTestnet } from 'viem/chains';
 import { coreAbi, refusal, toolsAbi, type Testnet } from '../src/core/openfour.ts';
@@ -112,6 +112,14 @@ if (!saved.txs?.refused) {
     console.log('refused on chain', why.errorName, hash);
   }
   save({ txs: { ...saved.txs, refused } });
+}
+
+if (!saved.own) {
+  // A launch that only a dozen wallets of our own can open, so that the site can show how it warns about such a list.
+  const mine = Array.from({ length: 12 }, (_, i) => privateKeyToAddress(keccak256(toHex(`receipts own list ${i}`))));
+  const own = await createLaunch(me, openfour, saved.lane as Lane, { list: listTree(mine).root, laneSeconds: DAYS * 86_400, maxPerPass: MAX, minCrowd: 10, name: 'Receipts own list', symbol: 'OWNLIST' }, SIGNER);
+  save({ own });
+  console.log('a launch with a list of its own', own);
 }
 console.log(`Ready. ${OUT} has the addresses.`, toHex(BigInt(list)).slice(0, 10));
 process.exit(0);

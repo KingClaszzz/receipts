@@ -22,16 +22,31 @@ async function sent(hash: Hex) {
   return receipt;
 }
 
-export type Launch = { token: Address; name: string; symbol: string; data: Address; trade: Address; maxPerPass: bigint; minCrowd: number; opensAt: number; buys: number };
-/** A launch with our lane, or null if there is none at this address. */
-export async function launchAt(token: Address): Promise<Launch | null> {
+export type Launch = { token: Address; name: string; symbol: string; creator: Address; sale: bigint; data: Address; trade: Address; list: bigint; maxPerPass: bigint; minCrowd: number; opensAt: number; buys: number };
+/** A launch with our lane, whichever list opens it, or null if there is none at this address. */
+async function laneAt(token: Address): Promise<Launch | null> {
   const t = await client.readContract({ ...core, functionName: 'tokens', args: [token] });
   if (!t[17] || String(t[2]) !== net.presetId) return null;
   const [trade, data] = [t[12], t[15]];
   const lane = { address: trade, abi: laneAbi } as const;
   const [config, opensAt, buys] = await Promise.all([client.readContract({ ...lane, functionName: 'config' }), client.readContract({ ...lane, functionName: 'opensAt' }), client.readContract({ address: data, abi: laneAbi, functionName: 'passBuys' })]);
-  if (!isAddressEqual(config[0], net.passes) || config[1] !== BigInt(net.list)) return null; // a lane for other people's passes
-  return { token, name: t[4], symbol: t[5], trade, data, maxPerPass: config[3], minCrowd: Number(config[4]), opensAt: Number(opensAt), buys: Number(buys) };
+  if (!isAddressEqual(config[0], net.passes)) return null; // a lane for other people's passes
+  return { token, name: t[4], symbol: t[5], creator: t[1], sale: t[7], trade, data, list: config[1], maxPerPass: config[3], minCrowd: Number(config[4]), opensAt: Number(opensAt), buys: Number(buys) };
+}
+/** A launch that the passes on our list can buy in, or null. */
+export const launchAt = async (token: Address) => ((lane) => (lane?.list === BigInt(net.list) ? lane : null))(await laneAt(token));
+
+/** What a launch with a lane shows to everybody. `listed` is how many wallets are on its list, if that list is ours. */
+export type Shown = Launch & { sold: bigint; passes: number; listed?: number };
+export async function shownAt(token: Address): Promise<Shown | null> {
+  const lane = await laneAt(token);
+  if (!lane) return null;
+  const [sold, taken, listed] = await Promise.all([
+    client.readContract({ address: lane.data, abi: laneAbi, functionName: 'passTokens' }),
+    client.readContract({ ...passes, functionName: 'crowdOf', args: [lane.list] }),
+    lane.list === BigInt(net.list) ? wallets().then((all) => all.length) : undefined,
+  ]);
+  return { ...lane, sold, listed, passes: Number(taken) - (listed ? PASSES : 0) }; // the practice passes hide nobody
 }
 
 export type Crowd = Awaited<ReturnType<typeof crowd>>;

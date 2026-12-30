@@ -6,6 +6,7 @@ import { ask, client, live, regular, show, stranger, type Answer, type Try } fro
 import { number, percent, REPO, useIndex } from './data.ts';
 import { onLight } from './gem.ts';
 import { Planner } from './Planner.tsx';
+import { Start } from './Start.tsx';
 
 /** The launch is not on the chain: each call carries it to OpenFour's mainnet Core. */
 const carried = !!live.state;
@@ -139,12 +140,14 @@ export default function Launch() {
         <div className="wrap door">
           <div className="door-text">
             <h1>Regulars first. One each.</h1>
-            <p className="lead">On OpenFour, a launch can keep its first minutes for wallets with steady hands. Each shows a pass, buys once, up to a limit. Then it opens to everyone.</p>
+            <p className="lead">Prove you are on the list without showing your wallet. In its first minutes an OpenFour launch can sell to wallets with steady hands only, once each, up to a limit. Then it opens to everyone.</p>
             {door ? <Passes {...door} /> : null}
           </div>
           <Turnstile state={door} />
         </div>
       </section>
+
+      {index ? <Start index={index} /> : null}
 
       {study ? (
         <section className="section" id="why">
@@ -184,7 +187,7 @@ export default function Launch() {
               </tbody>
             </table>
             <p>
-              Steady hands are better, not saints: they are judged on their first {study.days} days of December, and in the rush of a new launch about half of their later buys were gone fast too. That is why a pass also buys only once, and only up to a limit.
+              Steady hands are better, not saints: they are judged on their first {study.days} days of December, and in the rush of a new launch {Math.round(percent(study.steady.first.gone, study.steady.first.buys))}% of their later buys were gone fast too. That is why a pass also buys only once, and only up to a limit.
             </p>
           </div>
         </section>

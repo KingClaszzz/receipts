@@ -61,7 +61,7 @@ function Create({ rules, length, no }: { rules: { laneSeconds: number; maxPerPas
           state.why
         ) : state.step === 'done' ? (
           <>
-            Created. The lane is shut to strangers for {length}, from now. <Go to={`/testnet?launch=${state.token}`}>Buy in it with a pass</Go>
+            Created. The lane is shut to strangers for {length}, from now. <Go to={`/testnet?launch=${state.token}`}>Buy in it with a pass</Go> or <Go to={`/launch#${state.token}`}>see what it shows</Go>
           </>
         ) : (
           `A real launch in our copy of OpenFour, from ${provider() && !guest() ? 'your own wallet. It costs a little test BNB.' : 'a guest account in this browser. It costs you nothing.'}`

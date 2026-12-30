@@ -11,7 +11,8 @@ export const AT_GRADUATION = 3;
 export const HOLDS = 95;
 
 type Trades = [block: number, tokens: bigint][];
-export type Launch = { token: string; name: string; symbol: string; created: number; creator: string; graduated?: number };
+/** `own` is what the creator bought in the very block the coin was made in. */
+export type Launch = { token: string; name: string; symbol: string; created: number; creator: string; own?: bigint; graduated?: number };
 export type Position = {
   launch: Launch;
   wallet: string;
@@ -56,7 +57,11 @@ export function replay(rows: Iterable<Row>, from: number, to: number): { launche
       launch.graduated ??= block;
       continue;
     }
-    if (wallet === launch.creator) continue;
+    if (wallet === launch.creator) {
+      if (kind === 'b' && block === launch.created) launch.own = (launch.own ?? 0n) + BigInt(amount);
+      continue;
+    }
+    if (amount === '0') continue; // now and then the contract logs a buy of no tokens at all
     let p = at.get(token + wallet);
     if (!p) {
       if (kind === 's') continue; // it sold tokens it did not buy here

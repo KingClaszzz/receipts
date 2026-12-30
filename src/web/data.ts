@@ -11,6 +11,8 @@ const BASE: string = import.meta.env.VITE_LISTS ?? '/lists';
 export const REPO = 'https://github.com/KingClaszzz/receipts';
 
 export type Entry = readonly [root: string, size: number];
+/** How a launch started. `own` and `taken` are percent of a billion tokens, bought by the creator and by others in the block the coin was made in. */
+export type Start = [token: string, symbol: string, own: number, others: number, taken: number, later: number];
 export type Group = { wallets: number; buys: number; gone: number };
 export type Lists = Partial<Record<Claim, Entry>>;
 export type TokenRow = { token: string; name: string; symbol: string; graduated: number; buyers: number; lists: Lists };
@@ -27,6 +29,8 @@ export type Index = {
   study: { days: number } & Record<'everyone' | 'steady' | 'winners', Group & { first: Group }>;
   /** Real buys in the first minutes of a launch, and how many of them were gone ten minutes later. */
   rush: { minutes: number; buys: number; gone: number }[];
+  /** Of the launches that `others` wallets or more came to later, those with somebody besides the creator in the very first block, and the share of a billion tokens that these took in the middle one. */
+  start: { others: number; busy: number; early: number; taken: number; example?: Start };
   /** Trades with a profit, and how many of them are the only one of their launch with that result to two decimals. For each
    * card: how many wallets fit the same fact in a post, for the wallet in the middle. */
   posts: { wins: number; alone: number; big: { wins: number; alone: number }; cards: Partial<Record<Claim, { middle: number; alone: number }>> };
@@ -54,6 +58,9 @@ export const getIndex = () => (index ??= json(`${BASE}/index.json`));
 let trades: Promise<Trades> | undefined;
 /** Every trade of the month, for counting whom a post fits. Loaded whole, so that the host learns nothing about the post. */
 export const getTrades = () => (trades ??= json(`${BASE}/trades.json`).catch((e) => ((trades = undefined), Promise.reject(e))));
+let starts: Promise<Start[]> | undefined;
+/** How every launch of the month started. */
+export const getStarts = (): Promise<Start[]> => (starts ??= json(`${BASE}/starts.json`).catch((e) => ((starts = undefined), Promise.reject(e))));
 export const listUrl = (root: string) => `${BASE}/${root}.json`;
 
 export function useIndex(): Index | null | 'failed' {

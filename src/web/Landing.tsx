@@ -34,12 +34,16 @@ export function Landing() {
             <div className="hero-text">
               <p className="lead">Receipts turns a wallet’s Four.meme record into cards anyone can verify. Prove you held, came early or doubled your money, and keep the address to yourself.</p>
               <Lookup id="hero-wallet" />
-              <p className="hero-post">
+              <div className="hero-post">
                 <span>About to post a win?</span>
                 <Go to="/post" className="btn btn--plain">
                   Count who it points at
                 </Go>
-              </p>
+                <span>Opening a launch?</span>
+                <Go to="/launch" className="btn btn--plain">
+                  Let holders in first
+                </Go>
+              </div>
               {state === 'failed' ? <p className="bad">The December numbers could not be loaded. Reload the page to try again.</p> : null}
             </div>
             <Rack faces={SHELF.flatMap((c) => cards.filter((f) => f.claim === c))} />
@@ -111,7 +115,7 @@ export function Landing() {
             <Use title="Let holders into a group" to="/groups" go="Ask for a card" text="Ask members for a card instead of a wallet connection. You learn that they held your launch. You do not learn their address, or what else they own. One wallet can answer under two names, so a card shows a holder and not a head count.">
               {index ? <Asked index={index} /> : null}
             </Use>
-            <Use title="Give holders the first minutes" to="/launch" go="Try to get past it" text="OpenFour lets a launch bring rules of its own. Ours keeps the opening minutes, the lane, for wallets that held what they bought. Each takes one pass, and uses it once from a new wallet. The launch never learns which regular that was.">
+            <Use title="Give holders the first minutes" to="/launch" go="Try to get past it" text="OpenFour asked how to prove that you are on the allowlist without showing your address. This is our answer: the opening minutes of a launch, the lane, are for wallets that held what they bought. Each takes one pass, and uses it once from a new wallet. The launch never learns which regular that was.">
               <ul className="stage stage--door">
                 {(
                   [
@@ -208,7 +212,7 @@ export function Landing() {
           <ul className="limits">
             <li>
               <h3>That you are one person</h3>
-              <p>Somebody with two wallets can make two cards. Wallets that bought exactly the same launches are left out, but a careful person gets past that.</p>
+              <p>Somebody with two wallets can make two cards. Wallets that bought much the same launches count once, but a careful person gets past that.</p>
             </li>
             <li>
               <h3>That the wallet is only yours</h3>

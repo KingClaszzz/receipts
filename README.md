@@ -12,6 +12,10 @@ Receipts turns a wallet's month on Four.meme into cards that anyone can check, w
 same record can open the first minutes of an OpenFour launch to wallets that hold what they buy, and the launch never
 learns who they are.
 
+On 19 December OpenFour [asked](https://x.com/OpenFour_dev/status/2134277912346186153): "Can you prove you're on the
+allowlist without revealing your address?" The lane is our answer, and it runs on BSC testnet. In the first minutes only
+wallets on a list can buy, once each, and nobody can see which of them did, not even the launch's maker.
+
 Nobody signs up. The lists come from every Four.meme trade of December 2026 on BNB Smart Chain, so 3,304 wallets are
 on them before anyone opens the site, with bots left out, and a card for one of the six main lists hides its maker among
 199 to 1,156 of them.
@@ -37,14 +41,17 @@ shows what else the same lists can do.
 5. **Attack the lane.** On [`/launch`](https://receipts-lime-xi.vercel.app/launch), send a bot, a regular, a copied proof and a used pass to the door of a practice
    launch. The answers come from the Core that OpenFour runs on BNB Smart Chain mainnet, through
    [read-only calls that carry our contracts along](#the-door-on-launch).
-6. **Plan a lane.** Further down on [`/launch`](https://receipts-lime-xi.vercel.app/launch), set the length, the limit and the smallest crowd, see what December says
+6. **See who had a head start.** Below the door, on [`/launch#start`](https://receipts-lime-xi.vercel.app/launch#start), compare a launch without a lane, one
+   with a lane, and one whose maker brought a list of their own. Any Four.meme launch of 1 to 26 December that somebody
+   bought can be looked up there by its address.
+7. **Plan a lane.** Further down on [`/launch`](https://receipts-lime-xi.vercel.app/launch), set the length, the limit and the smallest crowd, see what December says
    about them, and press *Try these rules in OpenFour's Core*.
 
 The same works for real on BSC testnet. You need no wallet and no test BNB: press *Use a guest account*.
 
-7. **Buy in a shut launch.** On [`/testnet`](https://receipts-lime-xi.vercel.app/testnet), show nothing and be refused, then show a practice pass and buy. Sell again.
-8. **Take a pass of your own**, wait an hour, switch to the other account and buy with it.
-9. **Create a launch.** At the end of the planner on [`/launch`](https://receipts-lime-xi.vercel.app/launch), give your rules a name and send them.
+8. **Buy in a shut launch.** On [`/testnet`](https://receipts-lime-xi.vercel.app/testnet), show nothing and be refused, then show a practice pass and buy. Sell again.
+9. **Take a pass of your own**, wait an hour, switch to the other account and buy with it.
+10. **Create a launch.** At the end of the planner on [`/launch`](https://receipts-lime-xi.vercel.app/launch), give your rules a name and send them.
 
 The whitepaper is a page of the site too, on [`/paper`](https://receipts-lime-xi.vercel.app/paper): the design, the attacks, the measurements and the limits in one
 piece. It prints.
@@ -65,8 +72,12 @@ piece. It prints.
 | --- | --- | --- |
 | Tools that leak less about a trader | Reads a post before it is sent, counts the wallets it could be, and offers words or a card that point at a crowd | [`/post`](https://receipts-lime-xi.vercel.app/post) |
 | Groups that check who may join without linking a wallet to a person | A link that asks for one card, and a page that checks all answers at once | [`/groups`](https://receipts-lime-xi.vercel.app/groups) |
-| Fair launches with rules that anyone can audit | A lane for regulars. Its rules are stored in the launch, and its list can be rebuilt from the chain | [`/launch`](https://receipts-lime-xi.vercel.app/launch) |
+| Fair launches with rules that anyone can audit | A lane for regulars. Its rules are stored in the launch, its list can be rebuilt from the chain, and a page shows who had a head start in any launch of the month | [`/launch`](https://receipts-lime-xi.vercel.app/launch) |
 | Showing one part of a record and not the rest | Six separate cards, and a count of how far several of them narrow the crowd | [`/cards`](https://receipts-lime-xi.vercel.app/cards) |
+
+BNB Chain's [privacy whitepaper](https://www.bnbchain.org/en/blog/introducing-bnb-chains-privacy-whitepaper-public-settlement-private-books)
+of 14 December asks for the same split everywhere: settlement stays public, what matters can be checked, and nothing more
+is shown than is needed. A card and a pass both work that way.
 
 ## The problem, and who has it
 
@@ -111,6 +122,14 @@ what.
 
 **Launch creators** want the first minutes to go to people who stay. Today they can hold an open race, which bots win, or
 publish a list of addresses.
+
+**Buyers** cannot tell who had a head start. In December 582 launches had 20 wallets or more come after their first
+block. In 281 of them (48.3%) somebody besides the creator had bought in the very block the coin was made in, and in the
+middle one of those they took 9.3% of a billion tokens. Nobody can see a coin before that block, so they knew it was
+coming, or they watched transactions that were still waiting. The chain does not say which. Cova, who leads business
+development at Four.meme, [wrote on 15 December](https://x.com/covachong/status/2132736596193718505) that buyers spend hours
+working out who controls a coin's supply, and asked for disclosures that anyone can verify and that keep the finances of the
+people in them private.
 
 We read every Four.meme trade of December 2026 to see what a useful answer looks like. The numbers are cut at block
 141,628,000, on 26 December.
@@ -277,6 +296,20 @@ asks Core about four buys: a regular at the limit, one token more, a wallet with
 lane. Beside it stands what the lane's length means in December: 38,816 real buys came in the first five minutes of a
 launch, and 81% of them were gone ten minutes later.
 
+### What a launch shows
+
+`/launch` also looks launches up. For one with a lane it reads from the chain when strangers can buy, which list opens
+it, how many passes have bought and for what share of the sale. The maker cannot change any of these rules. If the list is
+one we publish, the page says so and links to it. If not, it says that the list may hold nothing but the maker's own
+wallets. To show that warning we made a launch on testnet with a dozen wallets of our own, named "Receipts own list".
+
+For a Four.meme launch of December it shows who else bought in the very block the coin was made in, and what they and the
+maker took. This comes from [`starts.json`](public/lists/starts.json), one file that every visitor loads. The address you
+look up stays after the # in a link, so it does not reach our server. Only a launch that is not in the file is asked
+about at the public testnet node.
+
+Without a lane anyone can look up every buyer, and nobody can tell who was let in first. With a lane it is the other way round.
+
 ### Test it on OpenFour
 
 This runs our contracts against OpenFour's deployed testnet Core, Registry and modules, on a fork on your own machine.
@@ -350,7 +383,7 @@ npm run audit -- <root>     # prints both roots, and any wallet that was added o
 
 | What | Command | Result |
 | --- | --- | --- |
-| Rules, tree, reading a post, proofs, cheating with cards, passes | `npm test` | 45 of 45 |
+| Rules, tree, reading a post, proofs, cheating with cards, passes | `npm test` | 47 of 47 |
 | The lane against OpenFour's real contracts, on a local fork of BSC testnet | `npm run test:openfour` | 6 of 6 |
 | The lane inside OpenFour's mainnet Core and Registry, on a local copy of BNB Smart Chain | `npm run test:mainnet` | 2 of 2. All 199 wallets on the list of 26 December took a pass, 10 new wallets bought with one, 40 other tries were refused |
 | Getting past the lane in OpenFour's live mainnet Core, as read-only calls: no proof, random bytes, a copied proof, a bent proof, another launch, a made-up crowd, a used pass, too much | `npm run attack` | All 120 tries of a bot were refused, and all 20 regulars got in |
@@ -377,7 +410,8 @@ npm run audit -- <root>     # prints both roots, and any wallet that was added o
 | Farm the list of next month | This works, and it is cheap. A wallet gets on a list by what it did, so ten small transfers and then three small buys held for an hour earn a pass for the next month. A buy has to be 0.1% of the supply, which costs from about 0.007 BNB early in a launch, and most of it comes back on selling. Our rules leave out the bots that are already there, not somebody who sets out to farm. One pass buys once, up to a limit, so a farmer takes many small shares |
 | Hold most of the passes, to learn who the rest are | Whoever holds many passes knows that the other buys came from the rest. The crowd of an honest buyer is the passes that are not theirs. Copies count once, so a fleet of look-alike wallets gets one pass |
 | Push somebody off a list by copying their buys | Copies count once, and the wallet that bought first stays. Somebody who starts earlier and then buys everything you bought can still take your place for that month |
-| Open a lane for friends, with passes of their own | The preset accepts one `Passes` contract and a longest lane, both fixed when it is deployed: an hour is what we suggest for mainnet, and our testnet copy has 150 days for the practice launch. A creator can still name a list of their own wallets. The list is stored in the launch, and our pages show only launches with a list we publish |
+| Open a lane for friends, with passes of their own | The preset accepts one `Passes` contract and a longest lane, both fixed when it is deployed: an hour is what we suggest for mainnet, and our testnet copy has 150 days for the practice launch. A creator can still name a list of their own wallets. The list is stored in the launch, so `/launch` names the lists we publish and warns about any other, and `/testnet` buys only in launches with ours |
+| Change a lane after the launch | Its creator cannot. The rules are written once, when the launch is made, and no function changes them. OpenFour could: its Registry owns the beacons behind every module, so whoever owns the Registry can replace the code for all launches that use it. That holds for every launch on OpenFour. On our testnet copy that owner is us |
 | Take a pass with a wallet that never signs the same way twice | The page asks for the signature twice before it takes the pass, and stops if they differ |
 | Name a launch like a known one | The check page shows the launch's full address and says to compare it |
 
@@ -490,11 +524,11 @@ promise, so the wallet registers a secret once, in public, and only the link bet
   and the contracts.
 - **Staged, and labelled where you see it:** the practice wallet and its record, a made-up trader whose key is public so
   that anyone can try the site. Its lists are copies of real ones with that wallet added, and its cards say "Practice
-  card". The practice launch, its 25 passes and its one buy were made by us on a local copy of BNB Smart Chain, and they
-  exist only inside the calls that `/launch` makes. The six sample cards on `/groups` are practice cards with real proofs,
+  card". The practice launch behind the door on `/launch`, its 25 passes and its one buy were made by us on a local copy of
+  BNB Smart Chain, and they exist only inside the calls that the page makes. The six sample cards on `/groups` are practice cards with real proofs,
   and one of them is forged on purpose. The names on the landing page, such as @kai, are examples.
 - **On testnet:** the transactions on `/testnet` are real, and test BNB has no value. The copy of OpenFour, the practice
-  seats, the purse for guests and every launch named "Receipts practice launch" are ours. So is every trader and the bot
+  seats, the purse for guests and the launches named "Receipts practice launch" and "Receipts own list" are ours. So is every trader and the bot
   in the [three test launches](docs/rounds.json).
 - **Not done:** no trader outside the project has made a card yet.
 
@@ -507,6 +541,9 @@ promise, so the wallet registers a secret once, in public, and only the link bet
   zero-knowledge PnL cards for closed trades, from a connected Solana wallet.
 - [Proof of Reputation](https://github.com/kox3ik/proof-of-reputation-openfour), from the BNB Bangkok hackathon, prices
   OpenFour trades by a score for each wallet. The score and the wallet are both public.
+- [PrivacyNote](https://x.com/OpenFour_dev/status/2136414592096260584) by ZKore has been live on OpenFour since 25 December.
+  A buyer gets notes of a fixed value and redeems them to a fresh wallet with a zero-knowledge proof, so it hides where a
+  purchase ends up. It does not decide who may buy first. The lane does, and hides who did.
 
 The lane is not a new mechanism. Other entries in this hackathon also let a new wallet prove membership inside an OpenFour
 buy. What differs is who gets in, and who decides that:
@@ -535,7 +572,8 @@ not winners should open a lane ([`scripts/study.ts`](scripts/study.ts)).
 ## Next
 
 1. The final lists for December, after the month ends. Cards made with the lists of today stay valid.
-2. Passes on mainnet, and one lane on a real OpenFour launch with a creator who wants it.
+2. Passes on mainnet, and one lane on a real OpenFour launch with a creator who wants it. Lists for single coins are
+   published already, so a maker could open the next launch to whoever held their last one until it graduated.
 3. An outside review of `Passes` and the lane, and then an application for the preset on OpenFour's mainnet Registry.
 4. Passes for groups. The same contract can give one seat for each wallet in a chat, with the group in place of the launch.
 5. Cards on the wallets' own curve, secp256k1, with no setup and nothing from BN254. The public key of a listed wallet can

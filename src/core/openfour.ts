@@ -68,6 +68,8 @@ export type Testnet = Omit<Practice, 'state'> & {
   december: string;
   /** The contracts that every lane here uses. Each launch gets its own copy of the two modules, which points at these. */
   lane: { trade: Address; data: Address };
+  /** A launch whose maker brought a list of their own. We made it, to show what the site says about one. */
+  own?: Address;
 };
 
 /** A reading client for a practice launch, whether it is on a chain or carried along with each call. */

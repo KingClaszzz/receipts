@@ -9,6 +9,7 @@ import type { Row } from '../src/core/sources.ts';
 import { cardsFor, fits, names, read, tradesOf, wider } from '../src/core/words.ts';
 import { order, tree } from '../src/core/tree.ts';
 import type { Records } from '../src/web/data.ts';
+import { BUSY, starts } from '../scripts/study.ts';
 
 // Made-up events. Amounts are in millions of tokens, so 1 is the smallest buy that counts.
 const M = 10n ** 24n;
@@ -44,6 +45,19 @@ test('a wallet that sold tokens it did not buy gets no position from that', () =
 test('the rank counts everyone who bought before, dust included', () => {
   const { positions } = run([create(1, 't'), trade(2, 'b', 't', 'dust', 0.1), trade(3, 'b', 't', 'a', 1), trade(4, 'b', 't', 'dust', 0.1), trade(5, 'b', 't', 'b', 1)]);
   assert.deepEqual(positions.map((p) => [p.wallet, p.rank]), [['a', 1], ['b', 2]]);
+});
+
+test('a buy of no tokens is not a buy: no first block from it, and no place in line', () => {
+  const { positions } = run([create(1, 't'), trade(2, 'b', 't', 'a', 0), trade(3, 'b', 't', 'b', 1), trade(4, 'b', 't', 'a', 1)]);
+  assert.deepEqual(positions.map((p) => [p.wallet, p.first, p.rank]), [['b', 3, 0], ['a', 4, 1]]);
+});
+
+test('how a launch started: who else was in from the first block, and what they and the creator took', () => {
+  const crowd = Array.from({ length: BUSY }, (_, n) => trade(6, 'b', 't', `late${n}`, 1));
+  const { launches, positions } = run([create(5, 't'), trade(5, 'b', 't', 'dev', 20), trade(5, 'b', 't', 'a', 30), trade(5, 'b', 't', 'b', 10), trade(5, 'b', 't', 'dust', 0.1), ...crowd, trade(7, 'b', 't', 'a', 5), trade(7, 'b', 't', 'dev', 9), create(8, 'quiet'), trade(9, 'b', 'quiet', 'a', 1), create(9, 'unsold')]);
+  const { rows, busy, early, taken } = starts(launches.values(), positions);
+  assert.deepEqual(rows, [['t', 'T', 2, 2, 4, BUSY], ['quiet', 'QUIET', 0, 0, 0, 1]]);
+  assert.deepEqual([busy, early, taken], [1, 1, 4]);
 });
 
 test('the last reading is the block before graduation, and only for who was in by then', () => {

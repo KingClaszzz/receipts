@@ -2,6 +2,7 @@
 //   <root>.json  one list: its rule and its wallets, named after its Merkle root
 //   index.json   which lists exist, how big they are, and the numbers of the season
 //   trades.json  the month's trades with a number in place of each address, for counting whom a post fits
+//   starts.json  how each launch started: who bought in the very block the coin was made in
 //   records.json what each wallet did and which lists it is on, in one file that everybody loads, so that looking a
 //                wallet up tells the host nothing
 import { writeFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ import { order, tree } from '../src/core/tree.ts';
 import { tradesOf } from '../src/core/words.ts';
 import type { Records } from '../src/web/data.ts';
 import { contracts, coverage, leftOut, LISTS, record } from './store.ts';
-import { RECORD_DAYS, rush, study } from './study.ts';
+import { BUSY, RECORD_DAYS, rush, starts, study } from './study.ts';
 
 const [first, head] = coverage().at(-1)!;
 const from = SEASON.from;
@@ -79,6 +80,7 @@ const share = (step: number) => {
   return { read: due.length, held: due.filter((p) => p.kept[step]! >= HOLDS).length };
 };
 const later = study(positions, from, young);
+const { rows: started, ...start } = starts(launches.values(), positions);
 const index = {
   season: { id: SEASON.id, name: SEASON.name, closed: SEASON.to !== undefined, ...cut },
   launches: launches.size,
@@ -89,6 +91,7 @@ const index = {
   kept: [share(0), share(1), share(2)],
   study: { days: RECORD_DAYS, ...later },
   rush: rush(positions),
+  start: { others: BUSY, ...start },
   posts: { wins: wins.length, alone: alone(wins), big: { wins: big.length, alone: alone(big) }, cards: saying },
   copies: same.size,
   young: young.size,
@@ -102,6 +105,7 @@ const index = {
 };
 writeFileSync(`${LISTS}/index.json`, JSON.stringify(index));
 writeFileSync(`${LISTS}/trades.json`, JSON.stringify(tradesOf(wallets, skip))); // for the page that reads a post
+writeFileSync(`${LISTS}/starts.json`, JSON.stringify(started));
 
 // What each wallet did, and which lists it is on.
 const on = new Map<string, [claim: Claim, token: string][]>();
@@ -128,6 +132,7 @@ const of = (n: number, all: number) => `${n} of ${all} (${((100 * n) / all).toFi
 const { kept, posts: said } = index;
 console.log('still held after ten minutes, an hour, a day:', kept.map((k) => of(k.held, k.read)).join(', '));
 for (const r of index.rush) console.log(`bought in the first ${r.minutes} min and gone ten minutes later:`, of(r.gone, r.buys));
+console.log(`launches that ${BUSY} wallets or more came to later, with others buying in the very block the coin was made in:`, of(start.early, start.busy), `they took ${start.taken}% of a billion tokens in the middle one`);
 for (const who of ['winners', 'everyone', 'steady'] as const) {
   const { wallets: n, buys, gone, first } = later[who];
   console.log(`judged on the first ${RECORD_DAYS} days, ${who} (${n} wallets), later buys gone in ten minutes:`, of(gone, buys), 'in the first two minutes:', of(first.gone, first.buys));

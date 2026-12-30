@@ -138,7 +138,7 @@ export default function Paper() {
       </section>
     );
 
-  const { season, study, posts, kept, rush } = index;
+  const { season, study, posts, kept, rush, start } = index;
   const share = (part: number, whole: number) => `${percent(part, whole).toFixed(1)}%`;
   const claims = (Object.keys(CLAIMS) as Claim[]).filter((c) => index.all[c]);
   return (
@@ -149,7 +149,7 @@ export default function Paper() {
             <h1>Prove the record, keep the wallet.</h1>
             <p className="lead">The Receipts whitepaper: how a trading record on Four.meme becomes something you can show, and what that costs in privacy.</p>
             <p className="small">
-              Version of 29 December 2026. Numbers cover {season.name} from block {number(season.from)} to {number(season.to)} ({day(season.time)}).
+              Version of 30 December 2026. Numbers cover {season.name} from block {number(season.from)} to {number(season.to)} ({day(season.time)}).
             </p>
             <button type="button" className="btn btn--plain" onClick={() => print()}>
               Print or save as PDF
@@ -229,6 +229,9 @@ export default function Paper() {
             />
             <p>
               Past winners are the first to sell. Past holders are the ones who stay. This decides the design: a card may show a profit, but only patience opens a launch. The group of holders is small ({number(study.steady.wallets)} wallets), so we read the gap as a direction and not as a precise rate.
+            </p>
+            <p>
+              Buyers cannot tell who had a head start. {number(start.busy)} launches of the month had {start.others} wallets or more come after their first block. In {number(start.early)} of them ({share(start.early, start.busy)}) somebody besides the creator had bought in the very block the coin was made in, and in the middle one of those they took {start.taken.toFixed(1)}% of a billion tokens. Nobody can see a coin before that block, so they knew it was coming, or they watched transactions that were still waiting. The chain does not say which. <a href="https://x.com/covachong/status/2132736596193718505">Cova</a>, who leads business development at Four.meme, asked for disclosures that anyone can verify and that keep the finances of the people in them private.
             </p>
           </Section>
 
@@ -385,6 +388,10 @@ export default function Paper() {
             <p>
               Only OpenFour can register a module on its mainnet Registry, and it has not registered ours. But a node lets a read-only call bring changes to code and storage with it, which last for that one call. We built a practice launch on a local copy of BNB Smart Chain, worked out every slot that a buy reads, and saved what differs from the real chain. The <Go to="/launch">launch page</Go> sends those differences with each question. Everything else that answers is OpenFour’s own code, as it is at that moment. No such launch exists, and nothing is bought.
             </p>
+            <h3>What a launch shows</h3>
+            <p>
+              The rules of a lane are only worth something if buyers can read them. The <Go to="/launch#start">launch page</Go> looks a launch up and says when strangers can buy, which list opens it, how many passes have bought and for what share of the sale. If the list is not one we publish, it says that the list may hold nothing but the maker’s own wallets. For a Four.meme launch of the month it shows who else was in from the first block. Without a lane anyone can look up every buyer, and nobody can tell who was let in first. With a lane it is the other way round.
+            </p>
             <h3>Using it on testnet</h3>
             <p>
               On BSC testnet the lane is real. OpenFour has not registered our modules there either, so we made a copy of its contracts with its developer kit, which points at the same deployed code. On the <Go to="/testnet">testnet page</Go> anyone can take a pass, buy with it from another account, sell, and create a launch with rules of their own. The sources of our contracts there are <a href={`https://repo.sourcify.dev/97/${testnet.passes}`}>published and match the code on the chain</a>.
@@ -445,7 +452,8 @@ export default function Paper() {
                 ['Farm the list of next month', 'A wallet gets on a list by what it did, so a month can be farmed: ten small transfers first, then three small buys held for an hour. A buy has to be 0.1% of the supply, which costs from about 0.007 BNB early in a launch, and most of it comes back on selling. Our rules leave out the bots that are already there, not somebody who sets out to farm. One pass buys once, up to a limit, so a farmer takes many small shares.'],
                 ['Hold most of the passes, to learn who the rest are', 'Whoever holds many passes knows that the other buys came from the rest. The crowd of an honest buyer is the passes that are not theirs. Copies count once, so a fleet of look-alike wallets gets one pass.'],
                 ['Copy somebody’s buys, to push them off a list', 'Copies count once, and the wallet that bought first stays. Somebody who starts earlier and then buys everything you bought can still take your place for that month.'],
-                ['Open a lane for friends', 'The preset accepts one Passes contract and a longest lane, both fixed when it is deployed. We suggest an hour for mainnet, and our testnet copy has 150 days for the practice launch. A creator can still name a list of their own wallets. It is stored in the launch, and our pages show only launches with a list we publish.'],
+                ['Open a lane for friends', 'The preset accepts one Passes contract and a longest lane, both fixed when it is deployed. We suggest an hour for mainnet, and our testnet copy has 150 days for the practice launch. A creator can still name a list of their own wallets. It is stored in the launch, so the launch page names the lists we publish and warns about any other.'],
+                ['Change a lane after the launch', 'Its creator cannot: the rules are written once and no function changes them. OpenFour could, as for every launch it runs, because its Registry owns the beacons behind the modules. On our testnet copy the owner of the Registry is us.'],
                 ['Name a launch like a known one', 'The check page shows the full address of the launch and says to compare it.'],
               ]}
             />
@@ -456,7 +464,7 @@ export default function Paper() {
             <Text
               head={['What', 'Result', 'Command']}
               rows={[
-                ['Rules, tree, reading a post, proofs, cheating with cards, passes', '45 of 45 pass', 'npm test'],
+                ['Rules, tree, reading a post, proofs, cheating with cards, passes', '47 of 47 pass', 'npm test'],
                 ['The lane against OpenFour’s contracts, on a local fork of BSC testnet', '6 of 6 pass', 'npm run test:openfour'],
                 ['The lane inside OpenFour’s mainnet Core, on a local copy of BNB Smart Chain', 'All 199 wallets on the list of 26 December took a pass, 10 new wallets bought with one, 40 other tries were refused', 'npm run test:mainnet'],
                 ['Getting past the lane in the live Core, in eight ways', 'All 120 tries refused, all 20 regulars let in', 'npm run attack'],
@@ -470,7 +478,7 @@ export default function Paper() {
             </p>
             <h3>Real and staged</h3>
             <p>
-              Every trade, balance, list and number is read from BNB Smart Chain mainnet. The practice wallet is a made-up trader with a public key, so that anyone can try the site. Its lists are copies of the real ones with that wallet added, and its cards say “Practice card”. The practice launch, its 25 passes and its one purchase exist only inside the calls that the launch page makes. On testnet the transactions are real, and the copy of OpenFour, the practice seats, the first launch and all traders in the three test launches are ours. No trader outside the project has made a card yet.
+              Every trade, balance, list and number is read from BNB Smart Chain mainnet. The practice wallet is a made-up trader with a public key, so that anyone can try the site. Its lists are copies of the real ones with that wallet added, and its cards say “Practice card”. The practice launch, its 25 passes and its one purchase exist only inside the calls that the launch page makes. On testnet the transactions are real, and the copy of OpenFour, the practice seats, the practice launch, the launch with a list of its own and all traders in the three test launches are ours. No trader outside the project has made a card yet.
             </p>
           </Section>
 
@@ -495,7 +503,7 @@ export default function Paper() {
 
           <Section id="prior">
             <p>
-              Proving that one is a member of a group without saying which member is well known. <a href="https://semaphore.pse.dev">Semaphore</a> does it for groups that people join, and we use it for passes. <a href="https://personaelabs.org">Personae Labs</a> showed with heyanon and spartan-ecdsa that a normal wallet signature can prove membership of a set, and our card follows that idea. <a href="https://zkverify.io/blog/revolutionizing-privacy-preserving-trading-verification-in-crypto">Callscan</a> makes zero-knowledge cards for the profit of single trades from a connected Solana wallet.
+              Proving that one is a member of a group without saying which member is well known. <a href="https://semaphore.pse.dev">Semaphore</a> does it for groups that people join, and we use it for passes. <a href="https://personaelabs.org">Personae Labs</a> showed with heyanon and spartan-ecdsa that a normal wallet signature can prove membership of a set, and our card follows that idea. <a href="https://zkverify.io/blog/revolutionizing-privacy-preserving-trading-verification-in-crypto">Callscan</a> makes zero-knowledge cards for the profit of single trades from a connected Solana wallet. <a href="https://x.com/OpenFour_dev/status/2136414592096260584">PrivacyNote</a>, live on OpenFour since 25 December, gives a buyer notes that can be redeemed to a fresh wallet with a proof. It hides where a purchase ends up, and does not decide who may buy first.
             </p>
             <p>The lane is not a new mechanism. Other entries in this hackathon also let a new wallet prove membership inside an OpenFour buy. What differs is who gets in, and who decides that.</p>
             <Text
@@ -517,7 +525,7 @@ export default function Paper() {
           <Section id="next">
             <ol className="steps">
               {!season.closed && <li>The final lists for December, after the month ends. Cards made with earlier lists stay valid.</li>}
-              <li>Passes on mainnet, and one lane on a real OpenFour launch with a creator who wants it.</li>
+              <li>Passes on mainnet, and one lane on a real OpenFour launch with a creator who wants it. Lists for single coins are published already, so a maker could open the next launch to whoever held their last one until it graduated.</li>
               <li>An outside review of Passes and the lane, and then the application for the preset on OpenFour’s mainnet Registry.</li>
               <li>Passes for groups. The same contract can give one seat for each wallet in a chat, with the group in place of the launch.</li>
               <li>Cards on the wallets’ own curve, secp256k1, with no setup and nothing from BN254. The public key of a listed wallet can be read from the buys it sent, so nobody has to register one.</li>

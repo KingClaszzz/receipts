@@ -139,7 +139,7 @@ textarea.input { padding-block: var(--s-3); line-height: 1.4; resize: vertical; 
 .hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gutter); margin-top: var(--s-6); }
 .hero { padding-top: var(--s-5); }
 .hero-text { display: grid; gap: var(--s-6); align-content: start; padding-top: var(--s-4); }
-.hero-post { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); max-width: 520px; }
+.hero-post { display: grid; grid-template-columns: auto max-content; justify-content: start; align-items: center; gap: var(--s-3); }
 .hero-post span { font-weight: 700; }
 
 @media (max-width: 899px) {
@@ -258,6 +258,11 @@ textarea.input { padding-block: var(--s-3); line-height: 1.4; resize: vertical; 
 @media (max-width: 599px) {
   .set { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stage:has(.slip) { grid-template-columns: minmax(0, 250px); padding-block: var(--s-5); }
+  .hero-post { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--s-2); }
+  .hero-post .btn:not(:last-child) { margin-bottom: var(--s-3); }
+  .actions > .btn { white-space: normal; }
+  .section .sheet { padding: var(--s-5); }
+  .section .sheet dl > div { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
   .ledger small { display: table; margin: var(--s-1) 0 0; }
   .foot-row { gap: 0 var(--s-5); }
 }
@@ -332,6 +337,7 @@ textarea.input { padding-block: var(--s-3); line-height: 1.4; resize: vertical; 
 .doorlist, .plan { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-7) var(--s-8); align-items: start; }
 .plan { margin-bottom: var(--s-6); align-items: stretch; }
 .plan-form { display: grid; gap: var(--s-6); align-content: space-between; }
+.plan ~ .small { margin-top: var(--s-4); }
 .sheet { gap: var(--s-4); align-content: start; padding: var(--s-6); box-shadow: var(--low); }
 .sheet dl > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--s-5); align-items: baseline; padding-block: var(--s-4); border-top: 1px solid var(--line); }
 .sheet dt { font: 900 var(--t-5)/1 var(--font-display); font-stretch: 75%; font-variant-numeric: tabular-nums; }
